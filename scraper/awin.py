@@ -14,10 +14,10 @@ from urllib.parse import parse_qs, urlsplit
 from urllib.request import urlopen
 import zlib
 
-from sqlalchemy import MetaData, text
+from sqlalchemy import MetaData, Table, select, text
 from sqlalchemy.exc import SQLAlchemyError
 
-from scraper.afiliados import ANUNCIANTE_KABUM, gerar_link_afiliado
+from scraper.afiliados import AfiliadoError, ANUNCIANTE_KABUM, ID_AFILIADO_TESTE, gerar_link_afiliado
 from scraper.alerta_coleta import enviar_alerta_coleta
 from scraper.banco import _bloquear_loja_kabum_ativa, _registrar_evento, criar_engine, salvar_produto
 from scraper.modelos import Produto
@@ -124,6 +124,19 @@ def interpretar_feed(dados):
     return produtos.values(), afiliados.pop()
 
 
+def corrigir_links_de_teste(banco, metadata, loja_id, afiliado):
+    tabela = Table("produto", metadata, autoload_with=banco)
+    modelo_teste = f"https://www.awin1.com/cread.php?awinmid={ANUNCIANTE_KABUM}&awinaffid={ID_AFILIADO_TESTE}&ued=%"
+    filtro = (tabela.c.loja_id == loja_id) & tabela.c.url_afiliado.like(modelo_teste)
+    produtos = banco.execute(select(tabela.c.id, tabela.c.url_original).where(filtro)).all()
+    for produto_id, url in produtos:
+        try:
+            link = gerar_link_afiliado(url, afiliado)
+        except AfiliadoError:
+            continue
+        banco.execute(tabela.update().where(tabela.c.id == produto_id).values(url_afiliado=link))
+
+
 def importar(engine, produtos, afiliado, versao):
     if engine.dialect.name != "postgresql":
         raise ValueError("A importação do feed requer DB_DRIVER=postgresql.")
@@ -138,6 +151,7 @@ def importar(engine, produtos, afiliado, versao):
         estado = {"loja_id": loja_id, "versao": versao}
         anterior = banco.execute(text("SELECT versao FROM estado_feed_awin WHERE loja_id = :loja_id"),
                                  {"loja_id": loja_id}).scalar_one_or_none()
+        corrigir_links_de_teste(banco, metadata, loja_id, afiliado)
         if anterior == versao:
             _registrar_evento(banco, loja_id, "COLETA_OK", metadata=metadata, mensagem=CONSULTA_CONCLUIDA)
             return 0

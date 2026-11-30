@@ -14,6 +14,7 @@ from sqlalchemy import (Column, Integer, MetaData, Numeric, String, Table,
                         DateTime, ForeignKey, UniqueConstraint, create_engine, select)
 from sqlalchemy.exc import IntegrityError
 
+from scraper.awin import corrigir_links_de_teste
 from scraper.banco import (PersistenciaError, listar_urls_para_rever, marcar_indisponivel,
                            registrar_resultado_coleta, salvar_produto)
 from scraper.coletar import main
@@ -305,6 +306,26 @@ class BancoTests(unittest.TestCase):
             self.assertEqual(linha["url_original"], self.item.url)
             self.assertEqual(parse_qs(urlsplit(linha["url_afiliado"]).query)["awinaffid"], ["123456"])
             self.assertEqual(len(c.execute(select(self.historico)).all()), 1)
+
+    def test_corrige_link_legado_sem_alterar_outros_dados(self):
+        with self.engine.begin() as c:
+            salvar_produto(c, self.item, "SSD")
+            outro = replace(self.item, codigo_loja="999", url="https://www.kabum.com.br/produto/999")
+            salvar_produto(c, outro, "SSD", id_afiliado="654321")
+            consulta = select(self.produto).order_by(self.produto.c.id)
+            legado, ja_valido = (dict(linha) for linha in c.execute(consulta).mappings())
+            historico = c.execute(select(self.historico)).all()
+
+            for _ in range(2):
+                corrigir_links_de_teste(c, MetaData(), legado["loja_id"], "123456")
+            corrigido, preservado = (dict(linha) for linha in c.execute(consulta).mappings())
+            parametros = parse_qs(urlsplit(corrigido.pop("url_afiliado")).query)
+            legado.pop("url_afiliado")
+            self.assertEqual(parametros["awinaffid"], ["123456"])
+            self.assertEqual(parametros["ued"], [self.item.url])
+            self.assertEqual(corrigido, legado)
+            self.assertEqual(preservado, ja_valido)
+            self.assertEqual(c.execute(select(self.historico)).all(), historico)
 
     def test_url_ou_configuracao_afiliado_invalida_nao_altera_produto(self):
         with self.engine.begin() as c:
