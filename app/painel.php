@@ -79,10 +79,18 @@ try {
     return;
 }
 $mostrarPainel = $autenticado && $caminho === '/painel';
-$mostrarProdutos = $mostrarPainel && ($_GET['secao'] ?? '') === 'produtos';
+$secao = $mostrarPainel ? ($_GET['secao'] ?? '') : '';
+$mostrarProdutos = $secao === 'produtos';
+$mostrarMetricas = $secao === 'metricas';
+$tituloPainel = match ($secao) {
+    'produtos' => 'Produtos',
+    'metricas' => 'Métricas do site',
+    default => 'Gestão de ofertas',
+};
 session_write_close();
 $monitoramento = null;
 $catalogo = null;
+$metricas = null;
 if ($mostrarPainel) {
     require __DIR__ . '/monitoramento.php';
     $falhaLocal = lerFalhaLocalColeta();
@@ -93,6 +101,9 @@ if ($mostrarPainel) {
         $banco = conectarBanco();
         if ($mostrarProdutos) {
             $catalogo = consultarCatalogoPainel($banco);
+        } elseif ($mostrarMetricas) {
+            require __DIR__ . '/metricas.php';
+            $metricas = consultarMetricas($banco);
         } else {
             $monitoramento = consultarMonitoramento($banco, $paginaEventos);
         }
@@ -108,8 +119,8 @@ abrirPagina($autenticado ? 'Painel administrativo' : 'Entrar', $caminho, [], $au
     <?php if ($autenticado): ?>
         <div class="painel-topo">
             <div>
-                <h1><?= $mostrarProdutos ? 'Produtos' : 'Gestão de ofertas' ?></h1>
-                <?php if (!$mostrarProdutos): ?><p>Acompanhe as consultas ao feed e a última importação de cada produto.</p><?php endif; ?>
+                <h1><?= $tituloPainel ?></h1>
+                <?php if (!$mostrarProdutos && !$mostrarMetricas): ?><p>Acompanhe as consultas ao feed e a última importação de cada produto.</p><?php endif; ?>
             </div>
             <form action="/logout" method="post">
                 <input type="hidden" name="csrf" value="<?= $csrf ?>">
@@ -118,10 +129,15 @@ abrirPagina($autenticado ? 'Painel administrativo' : 'Entrar', $caminho, [], $au
         </div>
         <?php if ($mostrarPainel): ?>
             <nav class="painel-secoes" aria-label="Seções do painel">
-                <a class="acao-secundaria" href="/painel"<?= !$mostrarProdutos ? ' aria-current="page"' : '' ?>>Gestão de ofertas</a>
+                <a class="acao-secundaria" href="/painel"<?= !$mostrarProdutos && !$mostrarMetricas ? ' aria-current="page"' : '' ?>>Gestão de ofertas</a>
                 <a class="acao-secundaria" href="/painel?secao=produtos"<?= $mostrarProdutos ? ' aria-current="page"' : '' ?>>Produtos</a>
+                <a class="acao-secundaria" href="/painel?secao=metricas"<?= $mostrarMetricas ? ' aria-current="page"' : '' ?>>Métricas</a>
             </nav>
-            <?php require __DIR__ . ($mostrarProdutos ? '/produtos-painel.php' : '/monitoramento-painel.php'); ?>
+            <?php require __DIR__ . match (true) {
+                $mostrarProdutos => '/produtos-painel.php',
+                $mostrarMetricas => '/metricas-painel.php',
+                default => '/monitoramento-painel.php',
+            }; ?>
         <?php endif; ?>
     <?php else: ?>
         <section class="cartao-conta">

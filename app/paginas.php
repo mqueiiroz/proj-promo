@@ -9,9 +9,10 @@ $titulos = [
     '/produto' => $nomeProduto ?? 'Detalhes do produto',
 ];
 $scripts = match ($caminho) {
-    '/explorar' => ['/app.js', '/explorar.js'],
-    '/favoritos' => ['/app.js', '/favoritos.js'],
-    '/produto' => ['/app.js', '/vendor/chart.umd.min.js', '/favoritos.js', '/produto.js'],
+    '/explorar' => ['/app.js', '/explorar.js', '/metricas.js'],
+    '/favoritos' => ['/app.js', '/favoritos.js', '/metricas.js'],
+    '/produto' => ['/app.js', '/vendor/chart.umd.min.js', '/favoritos.js', '/produto.js', '/metricas.js'],
+    '/sobre', '/privacidade' => ['/metricas.js'],
     default => [],
 };
 abrirPagina($titulos[$caminho], $caminho, $scripts, produtoMeta: $produtoMeta ?? null);
@@ -67,7 +68,7 @@ abrirPagina($titulos[$caminho], $caminho, $scripts, produtoMeta: $produtoMeta ??
     </section>
     <section class="painel-claro">
         <h2>Métricas de visita</h2>
-        <p>O Radar Hardware não usa ferramentas de análise de visitas ou cliques nas páginas públicas.</p>
+        <p>O Radar Hardware conta visitas às páginas públicas e cliques em “Ver na loja” para acompanhar o uso do site. As métricas são armazenadas como totais por dia, sem cookies de análise nem identificadores de visitantes.</p>
     </section>
     <section class="painel-claro">
         <h2>Links de afiliado e sites externos</h2>

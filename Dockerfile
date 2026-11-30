@@ -13,5 +13,9 @@ RUN printf 'Listen 10000\n' > /etc/apache2/ports.conf \
 COPY app/ /var/www/app/
 COPY web/ /var/www/web/
 COPY deploy/index.php /var/www/web/index.php
+COPY deploy/migrar-metricas.php /var/www/deploy/migrar-metricas.php
+COPY docs/05_criar_metricas_diarias.sql /var/www/docs/05_criar_metricas_diarias.sql
 
 EXPOSE 10000
+
+CMD ["sh", "-c", "php /var/www/deploy/migrar-metricas.php && exec apache2-foreground"]

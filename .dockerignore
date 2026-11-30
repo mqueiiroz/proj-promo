@@ -7,4 +7,7 @@
 !deploy/
 !deploy/apache.conf
 !deploy/index.php
+!deploy/migrar-metricas.php
+!docs/
+!docs/05_criar_metricas_diarias.sql
 **/.env*

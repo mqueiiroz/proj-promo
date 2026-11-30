@@ -336,3 +336,7 @@ Crie um bucket privado no S3 com **Block Public Access** habilitado. Para o job,
 Na Render, crie um **Cron Job** Docker separado chamado `proj-promo-backup`, na mesma região do PostgreSQL. Selecione a branch `main`, a raiz `deploy/backup`, o caminho `./Dockerfile` e a agenda `0 4 * * *` (meia-noite em Manaus). Cadastre `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `AWS_REGION`, `S3_BUCKET_NAME`, `AWS_ACCESS_KEY_ID` e `AWS_SECRET_ACCESS_KEY` no ambiente do job. Use o hostname interno do PostgreSQL e os dados da conexão direta.
 
 Em **Runs → Trigger Run**, confira `Backup enviado ao S3`, depois verifique o objeto no bucket. Confirme também um disparo automático. Para testar a recuperação desse arquivo, baixe-o com uma conta que tenha acesso de leitura e use `pg_restore --clean --if-exists --exit-on-error --single-transaction --no-owner --no-privileges` em um banco de teste recém-criado. Confira produtos, histórico, ofertas e estado do feed antes de usar uma restauração.
+
+### Métricas de visitas e cliques (S8-4)
+
+Na Render, o contêiner aplica [a migração da tabela de totais diários](docs/05_criar_metricas_diarias.sql) antes de iniciar o Apache. Se a tabela já existir, a inicialização preserva os totais. Em um PostgreSQL local, use `php deploy/migrar-metricas.php` com as variáveis `DB_*` do banco de teste. O site soma aberturas de páginas públicas e cliques em “Ver na loja”, por dia no horário de Manaus. O painel autenticado mostra os últimos 30 dias em **Métricas**. A contagem é feita pelo site, sem cookies de análise.

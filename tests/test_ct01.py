@@ -369,6 +369,36 @@ def test_ct01_ciclo_da_promocao(aplicacao, monkeypatch):
     assert "<td>Não está em promoção</td>" in catalogo.texto
 
 
+def test_metricas_publicas_somam_eventos_e_exigem_login_para_consulta(aplicacao):
+    app = aplicacao
+    migracao = (RAIZ / "docs" / "05_criar_metricas_diarias.sql").read_text(encoding="utf-8")
+    if app.engine_postgres is not None:
+        with app.engine_postgres.begin() as banco:
+            banco.exec_driver_sql(migracao)
+    else:
+        with sqlite3.connect(app.banco) as banco:
+            banco.executescript(migracao)
+
+    rota = "/api/metricas"
+    mesma_origem = {"HTTP_SEC_FETCH_SITE": "same-origin"}
+    assert app.requisitar(rota).status == 405
+    assert app.requisitar(rota, {"evento": "visita"}, cabecalhos={"HTTP_SEC_FETCH_SITE": "cross-site"}).status == 403
+    assert app.requisitar(rota, {"evento": "invalido"}, cabecalhos=mesma_origem).status == 400
+    for evento in ("visita", "visita", "clique_loja"):
+        resposta = app.requisitar(rota, {"evento": evento}, cabecalhos=mesma_origem)
+        assert resposta.status == 204, resposta.texto
+        assert resposta.cabecalhos["Cache-Control"] == "no-store"
+        assert resposta.cabecalhos.get("Set-Cookie") is None
+    assert app.consultar("SELECT VISITAS, CLIQUES FROM METRICAS_DIARIAS") == [(2, 1)]
+
+    assert app.requisitar("/painel?secao=metricas").status == 303
+    entrar_no_painel(app)
+    painel = app.requisitar("/painel?secao=metricas")
+    assert painel.status == 200
+    assert "Visitas <strong>2</strong>" in painel.texto
+    assert "Cliques <strong>1</strong>" in painel.texto
+
+
 def test_limites_de_requisicoes_publicas(aplicacao):
     app = aplicacao
     for tentativa in range(60):

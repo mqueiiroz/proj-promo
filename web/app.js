@@ -56,6 +56,7 @@ function adicionarLinkDaLoja(destino, produto, texto, classe = "") {
     link.href = url;
     link.target = "_blank";
     link.rel = afiliado ? "sponsored noopener noreferrer" : "noopener noreferrer";
+    link.setAttribute("data-metrica-loja", "");
     link.append(elemento("span", "sr-only", " (abre em nova aba)"));
     destino.append(link);
     if (afiliado) {

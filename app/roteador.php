@@ -6,6 +6,12 @@ $caminho = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
 header('X-Content-Type-Options: nosniff');
 header('Cache-Control: no-store');
 
+if ($caminho === '/api/metricas') {
+    require __DIR__ . '/metricas.php';
+    registrarMetricaHttp();
+    return true;
+}
+
 if ($caminho === '/robots.txt' || $caminho === '/sitemap.xml') {
     require __DIR__ . '/rastreamento.php';
     return true;
@@ -97,7 +103,7 @@ if ($caminho === '/api/produtos') {
 
 if (in_array($caminho, [
     '/app.js', '/style.css', '/home.css', '/compartilhar.png', '/api/produtos.php', '/api/produto.php',
-    '/produto.js', '/explorar.js', '/favoritos.js', '/paginas.css', '/vendor/chart.umd.min.js',
+    '/produto.js', '/explorar.js', '/favoritos.js', '/metricas.js', '/paginas.css', '/vendor/chart.umd.min.js',
 ], true)) {
     return false; // O servidor entrega o arquivo estático ou executa o endpoint PHP.
 }
