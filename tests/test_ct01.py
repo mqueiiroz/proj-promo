@@ -171,7 +171,8 @@ def postgres_ct01():
         return
     esquema = f"ct01_{uuid4().hex}"
     opcoes = f"-c search_path={esquema} -c timezone=America/Manaus"
-    ambiente = {"DB_DRIVER": "postgresql", "DB_HOST": "127.0.0.1", "DB_PORT": "5432",
+    ambiente = {"DB_DRIVER": "postgresql", "DB_HOST": "127.0.0.1",
+                "DB_PORT": os.environ.get("CT01_POSTGRES_PORT", "5432"),
                 "DB_NAME": "proj_promo", "DB_USER": "postgres", "DB_PASSWORD": senha, "PGOPTIONS": opcoes}
     url = URL.create("postgresql+psycopg", username=ambiente["DB_USER"], password=senha,
                      host=ambiente["DB_HOST"], port=int(ambiente["DB_PORT"]), database=ambiente["DB_NAME"],

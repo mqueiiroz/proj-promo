@@ -102,6 +102,8 @@ function organizarDetalhes(card, produto, id) {
     if (link) {
         link.classList.add("home-botao");
         loja.append(link);
+        const aviso = card.querySelector(".aviso-afiliado");
+        if (aviso) loja.append(aviso);
     }
     comparacao.hidden = false;
 

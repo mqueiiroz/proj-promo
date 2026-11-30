@@ -47,17 +47,20 @@ function linkAfiliadoSeguro(valor, urlOriginal) {
     }
 }
 
-function linkDaLoja(produto, texto, classe = "") {
+function adicionarLinkDaLoja(destino, produto, texto, classe = "") {
     const afiliado = linkAfiliadoSeguro(produto.url_afiliado, produto.url);
     const url = afiliado || linkSeguro(produto.url);
-    if (!url) return null;
+    if (!url) return;
 
     const link = elemento("a", classe, texto);
     link.href = url;
     link.target = "_blank";
     link.rel = afiliado ? "sponsored noopener noreferrer" : "noopener noreferrer";
     link.append(elemento("span", "sr-only", " (abre em nova aba)"));
-    return link;
+    destino.append(link);
+    if (afiliado) {
+        destino.append(elemento("p", "aviso-afiliado", "Podemos receber comissão se você comprar por este link."));
+    }
 }
 
 const nomesCategorias = { CPU: "Processador", GPU: "Placa de vídeo", SSD: "SSD", RAM: "Memória RAM",
@@ -93,8 +96,7 @@ function renderizarDestaque(area, produto) {
         detalhes.href = caminho;
         acoes.append(detalhes);
     }
-    const loja = linkDaLoja(produto, "Ver na loja ↗", "home-destaque-loja");
-    if (loja) acoes.append(loja);
+    adicionarLinkDaLoja(acoes, produto, "Ver na loja ↗", "home-destaque-loja");
     conteudo.append(acoes);
 
     const ilustracao = elemento("div", "home-destaque-ilustracao", "");
@@ -137,8 +139,7 @@ function criarCard(produto, titulo = "h2") {
         }
         card.append(comparacao);
     }
-    const link = linkDaLoja(produto, "Ver na loja ↗");
-    if (link) card.append(link);
+    adicionarLinkDaLoja(card, produto, "Ver na loja ↗");
     return card;
 }
 

@@ -132,6 +132,7 @@ test('usa deeplink Awin válido do mesmo produto e identifica link patrocinado',
     const link = produtos.children[0].children.find(item => item.tag === 'a');
     assert.equal(link.href, afiliado);
     assert.equal(link.rel, 'sponsored noopener noreferrer');
+    assert.match(produtos.children[0].children.find(item => item.className === 'aviso-afiliado').textContent, /comissão/);
 });
 
 test('links de afiliado inválidos usam a URL original segura', async () => {
