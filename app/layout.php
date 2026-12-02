@@ -3,9 +3,17 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/metadados.php';
 
+function urlAsset(string $caminho): string
+{
+    $arquivo = dirname(__DIR__) . '/web' . $caminho;
+    $hash = is_file($arquivo) ? hash_file('sha256', $arquivo) : false;
+    return $hash === false ? $caminho : $caminho . '?v=' . substr($hash, 0, 12);
+}
+
 function abrirPagina(string $titulo, string $pagina, array $scripts = [], bool $autenticado = false, ?array $produtoMeta = null): void
 {
     $inicio = $pagina === '/';
+    $estilos = $inicio ? ['/style.css', '/home.css'] : ['/style.css', '/home.css', '/paginas.css'];
     $links = ['/' => 'Início', '/explorar' => 'Ofertas', '/favoritos' => 'Favoritos'];
     $paginaAtiva = match ($pagina) {
         '/produto', '/comparador', '/comparacao' => '/explorar',
@@ -22,13 +30,11 @@ function abrirPagina(string $titulo, string $pagina, array $scripts = [], bool $
     <?php if ($inicio): ?>
         <link rel="preload" href="/api/produtos.php" as="fetch" crossorigin>
     <?php endif; ?>
-    <link rel="stylesheet" href="/style.css">
-    <link rel="stylesheet" href="/home.css">
-    <?php if (!$inicio): ?>
-        <link rel="stylesheet" href="/paginas.css">
-    <?php endif; ?>
+    <?php foreach ($estilos as $estilo): ?>
+        <link rel="stylesheet" href="<?= htmlspecialchars(urlAsset($estilo), ENT_QUOTES, 'UTF-8') ?>">
+    <?php endforeach; ?>
     <?php foreach ($scripts as $script): ?>
-        <script src="<?= htmlspecialchars($script, ENT_QUOTES, 'UTF-8') ?>" defer></script>
+        <script src="<?= htmlspecialchars(urlAsset($script), ENT_QUOTES, 'UTF-8') ?>" defer></script>
     <?php endforeach; ?>
 </head>
 <body class="<?= $inicio ? 'home radar inicio' : 'home paginas radar' ?>">

@@ -3,6 +3,7 @@
 from dataclasses import dataclass
 from decimal import Decimal
 from email.parser import BytesParser
+from hashlib import sha256
 from http.cookies import SimpleCookie
 import json
 import os
@@ -252,6 +253,9 @@ def test_ct01_ciclo_da_promocao(aplicacao, monkeypatch):
     inicio_legado = app.requisitar("/index.html")
     assert inicio.status == inicio_legado.status == 200
     assert inicio.texto == inicio_legado.texto
+    for arquivo in ("style.css", "home.css", "app.js", "favoritos.js", "explorar.js", "metricas.js"):
+        versao = sha256((app.pasta / "web" / arquivo).read_bytes()).hexdigest()[:12]
+        assert f'"/{arquivo}?v={versao}"' in inicio.texto
     vazia = app.requisitar("/api/produtos")
     assert vazia.status == 200, vazia.texto
     app.renderizar(vazia.json(), None)

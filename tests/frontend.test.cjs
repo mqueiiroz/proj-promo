@@ -234,6 +234,19 @@ test('exibe a foto da KaBuM e volta ao ícone quando a imagem falha ou vem de ou
     assert.equal(moldura.children.length, 0);
 });
 
+test('converte a imagem HTTP do feed da Awin para o CDN HTTPS permitido', async () => {
+    const caminho = '/produtos/fotos/42/ssd.jpg';
+    const { produtos } = await executar({ produtos: [
+        { nome: 'SSD', preco: '200', imagem_url: 'http://images5.kabum.com.br' + caminho },
+        { nome: 'GPU', preco: '500', imagem_url: 'http://images5.kabum.com.br.example.test' + caminho },
+        { nome: 'RAM', preco: '100', imagem_url: 'http://images5.kabum.com.br:8080' + caminho },
+    ] });
+    const fotos = produtos.children.map(card => card.querySelector('.foto-produto').querySelector('img'));
+    assert.equal(fotos[0].src, 'https://images.kabum.com.br' + caminho);
+    assert.equal(fotos[1], null);
+    assert.equal(fotos[2], null);
+});
+
 test('o destaque usa a primeira oferta da API com os links reais de detalhes e loja', async () => {
     const url = 'https://www.kabum.com.br/produto/42';
     const oferta = { id: '42', nome: 'SSD de teste', categoria: 'SSD', preco: '250.15', url,

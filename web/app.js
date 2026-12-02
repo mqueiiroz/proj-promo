@@ -127,9 +127,13 @@ function criarFotoProduto(produto, carregamento = "lazy") {
     } catch {
         return moldura;
     }
-    if (url.protocol !== "https:" || url.host !== "images.kabum.com.br" || url.username || url.password) {
+    if (!["http:", "https:"].includes(url.protocol) || url.port || url.username || url.password
+        || !/^images[0-9]?\.kabum\.com\.br$/.test(url.hostname)) {
         return moldura;
     }
+    // O feed da Awin usa hosts numerados que também servem pelo CDN HTTPS principal.
+    url.protocol = "https:";
+    url.hostname = "images.kabum.com.br";
 
     const foto = elemento("img", "", "");
     foto.alt = carregamento === "eager" ? produto.nome : "";
