@@ -17,3 +17,6 @@ __pycache__/
 logs/
 *.log
 .coleta.lock
+
+# Registro de desenvolvimento local
+/docs/REGISTRO-DE-DESENVOLVIMENTO.md
