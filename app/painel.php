@@ -9,7 +9,7 @@ require __DIR__ . '/produto-url.php';
 ini_set('display_errors', '0');
 header('Content-Type: text/html; charset=UTF-8');
 header('Cache-Control: no-store');
-header("Content-Security-Policy: default-src 'none'; style-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
+header("Content-Security-Policy: default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
 
 $metodo = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 $permitidos = match ($caminho) {
@@ -128,19 +128,23 @@ abrirPagina($autenticado ? 'Painel administrativo' : 'Entrar', $caminho, [], $au
             </form>
         </div>
         <?php if ($mostrarPainel): ?>
+            <div class="painel-grade">
             <nav class="painel-secoes" aria-label="Seções do painel">
                 <a class="acao-secundaria" href="/painel"<?= !$mostrarProdutos && !$mostrarMetricas ? ' aria-current="page"' : '' ?>>Gestão de ofertas</a>
                 <a class="acao-secundaria" href="/painel?secao=produtos"<?= $mostrarProdutos ? ' aria-current="page"' : '' ?>>Produtos</a>
                 <a class="acao-secundaria" href="/painel?secao=metricas"<?= $mostrarMetricas ? ' aria-current="page"' : '' ?>>Métricas</a>
             </nav>
+            <div class="painel-conteudo">
             <?php require __DIR__ . match (true) {
                 $mostrarProdutos => '/produtos-painel.php',
                 $mostrarMetricas => '/metricas-painel.php',
                 default => '/monitoramento-painel.php',
             }; ?>
+            </div>
+            </div>
         <?php endif; ?>
     <?php else: ?>
-        <section class="cartao-conta">
+        <?php abrirCartaoConta(); ?>
         <h1>Entrar</h1>
         <form class="formulario-painel" action="/login" method="post">
             <input type="hidden" name="csrf" value="<?= $csrf ?>">
@@ -154,6 +158,6 @@ abrirPagina($autenticado ? 'Painel administrativo' : 'Entrar', $caminho, [], $au
             <a class="acao-secundaria" href="/criar-conta">Criar conta</a>
             <a class="acao-secundaria" href="/recuperar-senha">Esqueci minha senha</a>
         </nav>
-        </section>
+        <?php fecharCartaoConta(); ?>
     <?php endif; ?>
 <?php fecharPagina(); ?>

@@ -16,9 +16,10 @@ if (!is_string($id) || !preg_match('/\A[1-9][0-9]{0,37}\z/', $id)) {
 
 require dirname(__DIR__, 2) . '/app/banco.php';
 try {
-    $consulta = conectarBanco()->prepare(
+    $banco = conectarBanco();
+    $consulta = $banco->prepare(
         "SELECT p.NOME, l.NOME AS LOJA, p.CATEGORIA, p.PRECO_ATUAL, p.PRECO_ORIGINAL, p.DISPONIVEL,
-                p.URL_ORIGINAL, p.URL_AFILIADO, v.PRECO_REFERENCIA, v.ORIGEM_REFERENCIA, v.DESCONTO_PCT,
+                p.URL_ORIGINAL, p.URL_AFILIADO, p.IMAGEM_URL, v.PRECO_REFERENCIA, v.ORIGEM_REFERENCIA, v.DESCONTO_PCT,
                 TO_CHAR(p.VISTO_EM, 'YYYY-MM-DD HH24:MI:SS') AS VISTO_EM,
                 h.PRECO AS PRECO_REGISTRADO,
                 TO_CHAR(h.COLETADO_EM, 'YYYY-MM-DD HH24:MI:SS') AS DATA_COLETA
@@ -46,7 +47,7 @@ try {
         'desconto_pct' => $linha['DESCONTO_PCT'] === null ? null : (int) $linha['DESCONTO_PCT'],
         'disponivel' => (int) $linha['DISPONIVEL'] === 1,
         'url' => $linha['URL_ORIGINAL'], 'url_afiliado' => $linha['URL_AFILIADO'],
-        'visto_em' => $linha['VISTO_EM'],
+        'visto_em' => $linha['VISTO_EM'], 'imagem_url' => $linha['IMAGEM_URL'],
     ];
     $historico = [];
     do {
@@ -55,7 +56,27 @@ try {
         }
     } while (($linha = $consulta->fetch()) !== false);
 
-    responderApiPublica(['produto' => $produto, 'historico' => $historico]);
+    $resposta = ['produto' => $produto, 'historico' => $historico];
+    if (($_GET['comparar'] ?? '') === '1') {
+        $consulta = $banco->prepare(
+            'SELECT p.ID, l.NOME AS LOJA, p.PRECO_ATUAL, p.URL_ORIGINAL, p.URL_AFILIADO
+             FROM PRODUTO p JOIN LOJA l ON l.ID = p.LOJA_ID
+             WHERE l.ATIVA = 1 AND p.DISPONIVEL = 1 AND p.PRECO_ATUAL > 0
+               AND p.CATEGORIA = :categoria AND LOWER(TRIM(p.NOME)) = LOWER(TRIM(:nome))
+             ORDER BY p.PRECO_ATUAL, p.ID'
+        );
+        $consulta->execute(['categoria' => $produto['categoria'], 'nome' => $produto['nome']]);
+        $ofertas = [];
+        while ($linha = $consulta->fetch()) {
+            $loja = $linha['LOJA'];
+            $ofertas[$loja] ??= [
+                'loja' => $loja, 'preco' => (string) $linha['PRECO_ATUAL'],
+                'url' => $linha['URL_ORIGINAL'], 'url_afiliado' => $linha['URL_AFILIADO'],
+            ];
+        }
+        $resposta['ofertas'] = array_values($ofertas);
+    }
+    responderApiPublica($resposta);
 } catch (Throwable $erro) {
     http_response_code(503);
     echo json_encode(['erro' => 'Não foi possível carregar o produto.'], JSON_UNESCAPED_UNICODE);

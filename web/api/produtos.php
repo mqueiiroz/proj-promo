@@ -16,9 +16,20 @@ if (!in_array($categoria, ['', 'GPU', 'SSD', 'RAM', 'CPU', 'FONTE', 'COOLER', 'W
 
 try {
     $banco = conectarBanco();
+    $driver = $banco->getAttribute(PDO::ATTR_DRIVER_NAME);
+    $agregarPrecos = match ($driver) {
+        'oci' => 'JSON_ARRAYAGG(ultimos.PRECO ORDER BY ultimos.COLETADO_EM DESC, ultimos.ID DESC)',
+        'sqlite' => 'json_group_array(ultimos.PRECO)',
+        default => 'json_agg(ultimos.PRECO ORDER BY ultimos.COLETADO_EM DESC, ultimos.ID DESC)',
+    };
+    $limiteHistorico = $driver === 'sqlite' ? 'LIMIT 12' : 'FETCH FIRST 12 ROWS ONLY';
     $consulta = $banco->prepare(
         'SELECT v.ID, v.NOME, v.LOJA, v.CATEGORIA, v.PRECO_ATUAL, v.PRECO_ORIGINAL, v.DESCONTO_PCT, v.PRECO_REFERENCIA, v.ORIGEM_REFERENCIA, '
-        . "p.URL_ORIGINAL, v.URL_AFILIADO, TO_CHAR(p.VISTO_EM, 'YYYY-MM-DD HH24:MI:SS') AS VISTO_EM "
+        . "p.URL_ORIGINAL, v.URL_AFILIADO, p.IMAGEM_URL, TO_CHAR(p.VISTO_EM, 'YYYY-MM-DD HH24:MI:SS') AS VISTO_EM, "
+        . "(SELECT {$agregarPrecos} FROM (
+                SELECT h.PRECO, h.COLETADO_EM, h.ID FROM HISTORICO_PRECO h WHERE h.PRODUTO_ID = p.ID
+                ORDER BY h.COLETADO_EM DESC, h.ID DESC {$limiteHistorico}
+            ) ultimos) AS PRECOS_RECENTES "
         . 'FROM V_PROMOCOES_ATIVAS v JOIN PRODUTO p ON p.ID = v.ID '
         . 'JOIN LOJA l ON l.ID = p.LOJA_ID WHERE l.ATIVA = 1 '
         . ($categoria === '' ? '' : 'AND v.CATEGORIA = :categoria ')
@@ -39,7 +50,8 @@ try {
             'desconto_pct' => (int) $linha['DESCONTO_PCT'],
             'disponivel' => true, 'url' => $linha['URL_ORIGINAL'],
             'url_afiliado' => $linha['URL_AFILIADO'],
-            'visto_em' => $linha['VISTO_EM'],
+            'visto_em' => $linha['VISTO_EM'], 'imagem_url' => $linha['IMAGEM_URL'],
+            'precos_recentes' => array_reverse(json_decode($linha['PRECOS_RECENTES'] ?? '[]', true)),
         ];
     }
     responderApiPublica(['produtos' => $produtos]);

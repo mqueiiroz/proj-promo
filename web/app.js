@@ -1,6 +1,7 @@
 "use strict";
 
 const formatoPreco = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+const formatoDataAtualizacao = /^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2}):\d{2}$/;
 
 function elemento(tag, classe, texto) {
     const node = document.createElement(tag);
@@ -10,7 +11,7 @@ function elemento(tag, classe, texto) {
 }
 
 function criarDataAtualizacao(produto) {
-    const data = /^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2}):\d{2}$/.exec(produto.visto_em);
+    const data = formatoDataAtualizacao.exec(produto.visto_em);
     if (!data) return elemento("p", "data-atualizacao", "Data de atualização indisponível");
 
     const [, ano, mes, dia, hora, minuto] = data;
@@ -47,9 +48,21 @@ function linkAfiliadoSeguro(valor, urlOriginal) {
     }
 }
 
+function linkTerabyteSeguro(valor) {
+    try {
+        const url = new URL(valor);
+        return url.protocol === "https:" && !url.username && !url.password
+            && ["www.terabyteshop.com.br", "terabyteshop.com.br"].includes(url.host)
+            && !url.search && !url.hash && /^\/produto\/\d+(?:\/[^/]+)?\/?$/.test(url.pathname)
+            ? url.href : null;
+    } catch {
+        return null;
+    }
+}
+
 function adicionarLinkDaLoja(destino, produto, texto, classe = "") {
     const afiliado = linkAfiliadoSeguro(produto.url_afiliado, produto.url);
-    const url = afiliado || linkSeguro(produto.url);
+    const url = afiliado || linkSeguro(produto.url) || (produto.loja === "Terabyte" ? linkTerabyteSeguro(produto.url) : null);
     if (!url) return;
 
     const link = elemento("a", classe, texto);
@@ -59,9 +72,6 @@ function adicionarLinkDaLoja(destino, produto, texto, classe = "") {
     link.setAttribute("data-metrica-loja", "");
     link.append(elemento("span", "sr-only", " (abre em nova aba)"));
     destino.append(link);
-    if (afiliado) {
-        destino.append(elemento("p", "aviso-afiliado", "Podemos receber comissão se você comprar por este link."));
-    }
 }
 
 const nomesCategorias = { CPU: "Processador", GPU: "Placa de vídeo", SSD: "SSD", RAM: "Memória RAM",
@@ -75,37 +85,62 @@ function caminhoDetalhes(produto) {
         && /^[a-z0-9-]+$/.test(caminho.slice(base.length + 1)) ? caminho : base;
 }
 
-function renderizarDestaque(area, produto) {
-    if (!area) return;
-    area.replaceChildren();
-    area.hidden = !produto;
-    if (!produto) return;
+function criarMiniHistorico(precos) {
+    if (!Array.isArray(precos) || precos.length < 2) return null;
+    const valores = precos.map(Number);
+    if (!valores.every(Number.isFinite)) return null;
 
-    const conteudo = elemento("div", "home-destaque-texto", "");
-    const categoria = nomesCategorias[produto.categoria] || produto.categoria;
-    conteudo.append(
-        elemento("p", "home-destaque-categoria", `Oferta em destaque / ${categoria}`),
-        elemento("h2", "", produto.nome),
-        elemento("p", "home-destaque-preco", produto.preco == null
-            ? "Preço não informado" : formatoPreco.format(Number(produto.preco))),
-        criarDataAtualizacao(produto),
-    );
-    const acoes = elemento("div", "home-destaque-acoes", "");
-    const caminho = caminhoDetalhes(produto);
-    if (caminho) {
-        const detalhes = elemento("a", "home-botao", "Ver detalhes →");
-        detalhes.href = caminho;
-        acoes.append(detalhes);
+    const grafico = elemento("canvas", "mini-historico", "");
+    grafico.width = 300;
+    grafico.height = 40;
+    grafico.setAttribute("role", "img");
+    grafico.setAttribute("aria-label", `Últimos ${valores.length} registros: de ${formatoPreco.format(valores[0])} a ${formatoPreco.format(valores.at(-1))}`);
+    const desenho = grafico.getContext?.("2d");
+    if (!desenho) return null;
+    desenho.strokeStyle = "#263244";
+    for (const y of [7, 20, 33]) {
+        desenho.beginPath();
+        desenho.moveTo(0, y);
+        desenho.lineTo(300, y);
+        desenho.stroke();
     }
-    adicionarLinkDaLoja(acoes, produto, "Ver na loja ↗", "home-destaque-loja");
-    conteudo.append(acoes);
+    const minimo = Math.min(...valores);
+    const amplitude = Math.max(...valores) - minimo;
+    desenho.strokeStyle = "#22c55e";
+    desenho.lineWidth = 2;
+    desenho.beginPath();
+    valores.forEach((valor, indice) => {
+        const x = 300 * indice / (valores.length - 1);
+        const y = amplitude ? 35 - 30 * (valor - minimo) / amplitude : 20;
+        if (indice === 0) desenho.moveTo(x, y);
+        else desenho.lineTo(x, y);
+    });
+    desenho.stroke();
+    return grafico;
+}
 
-    const ilustracao = elemento("div", "home-destaque-ilustracao", "");
-    ilustracao.setAttribute("aria-hidden", "true");
-    const chip = elemento("div", "home-chip", "");
-    chip.append(elemento("span", "", produto.categoria));
-    ilustracao.append(chip);
-    area.append(conteudo, ilustracao);
+function criarFotoProduto(produto, carregamento = "lazy") {
+    const moldura = elemento("div", "foto-produto", "");
+    let url;
+    try {
+        url = new URL(produto.imagem_url);
+    } catch {
+        return moldura;
+    }
+    if (url.protocol !== "https:" || url.host !== "images.kabum.com.br" || url.username || url.password) {
+        return moldura;
+    }
+
+    const foto = elemento("img", "", "");
+    foto.alt = carregamento === "eager" ? produto.nome : "";
+    foto.loading = carregamento;
+    if (carregamento === "eager") foto.fetchPriority = "high";
+    foto.decoding = "async";
+    foto.referrerPolicy = "no-referrer";
+    foto.addEventListener("error", () => foto.remove(), { once: true });
+    foto.src = url.href;
+    moldura.append(foto);
+    return moldura;
 }
 
 function criarCard(produto, titulo = "h2") {
@@ -113,87 +148,52 @@ function criarCard(produto, titulo = "h2") {
     const preco = produto.preco === null ? null : Number(produto.preco);
     const nome = elemento(titulo, "", produto.nome);
     const caminho = caminhoDetalhes(produto);
-    if (titulo === "h2" && caminho) {
+    const oferta = titulo === "h2";
+    if (oferta && caminho) {
         const detalhes = elemento("a", "link-detalhes", produto.nome);
         detalhes.href = caminho;
         nome.textContent = "";
         nome.append(detalhes);
     }
+    const categoria = nomesCategorias[produto.categoria] || produto.categoria;
     card.append(
-        elemento("p", "categoria", `${produto.loja} · ${produto.categoria}`),
         nome,
+        elemento("p", "categoria", [categoria, produto.loja].filter(Boolean).join(" · ")),
         elemento("p", "preco", preco !== null && Number.isFinite(preco)
             ? formatoPreco.format(preco) : "Preço não informado"),
-        criarDataAtualizacao(produto),
-        elemento("p", `estoque${produto.disponivel ? " disponivel" : ""}`,
-            produto.disponivel ? "Disponível na última coleta" : "Indisponível na última coleta")
     );
+    if (produto.disponivel === false) {
+        card.append(elemento("p", "estoque", "Indisponível na última coleta"));
+    }
     const referencia = Number(produto.preco_referencia === undefined ? produto.preco_original : produto.preco_referencia);
     if (Number.isFinite(referencia) && preco > 0 && referencia > preco) {
         const historico = produto.origem_referencia === "historico";
-        const rotulo = historico ? "Queda de preço · Menor preço nos 7 dias anteriores: "
-            : produto.origem_referencia === "loja" ? "Promoção da loja · De " : "De ";
+        const rotulo = historico ? (oferta ? "Menor preço nos 7 dias anteriores: " : "Queda de preço · Menor preço nos 7 dias anteriores: ")
+            : produto.origem_referencia === "loja" && !oferta ? "Promoção da loja · De " : "De ";
         const comparacao = elemento("p", "comparacao", rotulo);
         comparacao.append(elemento(historico ? "span" : "del", "", formatoPreco.format(referencia)));
         if (Number.isInteger(produto.desconto_pct) && produto.desconto_pct > 0) {
-            comparacao.append(elemento("span", "desconto", `−${produto.desconto_pct}%`));
+            const desconto = elemento("span", "desconto", oferta
+                ? `↓ ${produto.desconto_pct}% · ${historico ? "Queda de preço" : "Desconto da oferta"}`
+                : `−${produto.desconto_pct}%`);
+            if (oferta) card.prepend(desconto);
+            else comparacao.append(desconto);
         }
         card.append(comparacao);
     }
-    adicionarLinkDaLoja(card, produto, "Ver na loja ↗");
+    card.append(criarDataAtualizacao(produto));
+    if (oferta) {
+        card.prepend(criarFotoProduto(produto));
+        const historico = criarMiniHistorico(produto.precos_recentes);
+        if (historico) card.append(historico);
+        const acoes = elemento("div", "acoes-oferta", "");
+        adicionarLinkDaLoja(acoes, produto, "Ver oferta", "home-botao oferta-loja-link");
+        if (caminho && typeof criarControleFavorito === "function" && !document.getElementById("favoritos-lista")) {
+            acoes.append(criarControleFavorito(produto.id, true));
+        }
+        if (acoes.children.length) card.append(acoes);
+    } else {
+        adicionarLinkDaLoja(card, produto, "Ver na loja ↗", "home-botao oferta-loja-link");
+    }
     return card;
 }
-
-let requisicaoAtual;
-
-async function carregarProdutos(categoria = "") {
-    const estado = document.getElementById("estado");
-    const lista = document.getElementById("produtos");
-    const destaque = document.getElementById("destaque");
-    requisicaoAtual?.abort();
-    const requisicao = new AbortController();
-    requisicaoAtual = requisicao;
-    lista.replaceChildren();
-    estado.hidden = false;
-    estado.setAttribute("role", "status");
-    estado.replaceChildren(elemento("h2", "", "Carregando ofertas…"));
-    try {
-        const url = "/api/produtos.php" + (categoria ? `?categoria=${encodeURIComponent(categoria)}` : "");
-        const resposta = await fetch(url, {
-            headers: { Accept: "application/json" },
-            signal: AbortSignal.any([requisicao.signal, AbortSignal.timeout(15000)]),
-        });
-        if (!resposta.ok) throw new Error("Falha na API");
-        const dados = await resposta.json();
-        if (!Array.isArray(dados.produtos)) throw new Error("Resposta inválida");
-        if (requisicao.signal.aborted) return;
-        renderizarDestaque(destaque, dados.produtos[0]);
-        if (typeof atualizarExploracao === "function") {
-            atualizarExploracao(dados.produtos);
-        } else {
-            lista.replaceChildren(...dados.produtos.map(produto => criarCard(produto)));
-        }
-        if (dados.produtos.length === 0) {
-            estado.replaceChildren(
-                elemento("h2", "", "Nenhuma oferta disponível"),
-                elemento("p", "", categoria
-                    ? "Selecione outra categoria para conferir mais ofertas."
-                    : "As ofertas aparecerão após a coleta identificar produtos com desconto.")
-            );
-        } else {
-            estado.hidden = true;
-        }
-    } catch {
-        if (requisicao.signal.aborted) return;
-        renderizarDestaque(destaque);
-        if (typeof atualizarExploracao === "function") atualizarExploracao([]);
-        lista.replaceChildren();
-        estado.setAttribute("role", "alert");
-        estado.replaceChildren(
-            elemento("h2", "", "Não foi possível carregar os produtos"),
-            elemento("p", "", "Tente novamente mais tarde.")
-        );
-    }
-}
-
-const filtroCategoria = document.getElementById("categoria");

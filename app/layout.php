@@ -5,7 +5,12 @@ require_once __DIR__ . '/metadados.php';
 
 function abrirPagina(string $titulo, string $pagina, array $scripts = [], bool $autenticado = false, ?array $produtoMeta = null): void
 {
-    $links = ['/' => 'Início', '/explorar' => 'Explorar ofertas', '/favoritos' => 'Favoritos e alertas'];
+    $inicio = $pagina === '/';
+    $links = ['/' => 'Início', '/explorar' => 'Ofertas', '/favoritos' => 'Favoritos'];
+    $paginaAtiva = match ($pagina) {
+        '/produto', '/comparador', '/comparacao' => '/explorar',
+        default => $pagina,
+    };
     ?>
 <!doctype html>
 <html lang="pt-BR">
@@ -14,26 +19,33 @@ function abrirPagina(string $titulo, string $pagina, array $scripts = [], bool $
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?= htmlspecialchars($titulo, ENT_QUOTES, 'UTF-8') ?> | Radar Hardware</title>
     <?php imprimirMetadados($titulo, $pagina, $produtoMeta); ?>
+    <?php if ($inicio): ?>
+        <link rel="preload" href="/api/produtos.php" as="fetch" crossorigin>
+    <?php endif; ?>
     <link rel="stylesheet" href="/style.css">
     <link rel="stylesheet" href="/home.css">
-    <link rel="stylesheet" href="/paginas.css">
+    <?php if (!$inicio): ?>
+        <link rel="stylesheet" href="/paginas.css">
+    <?php endif; ?>
     <?php foreach ($scripts as $script): ?>
         <script src="<?= htmlspecialchars($script, ENT_QUOTES, 'UTF-8') ?>" defer></script>
     <?php endforeach; ?>
 </head>
-<body class="home paginas">
+<body class="<?= $inicio ? 'home radar inicio' : 'home paginas radar' ?>">
+<a class="pular-conteudo" href="#conteudo-principal">Pular para o conteúdo</a>
 <header class="home-topo">
     <div class="home-largura home-barra">
-        <a class="home-marca" href="/"><span aria-hidden="true">↘</span>Radar Hardware</a>
+        <a class="home-marca" href="/"><img src="/radar.svg" width="40" height="40" alt=""><strong>Radar Hardware</strong></a>
         <nav aria-label="Navegação principal">
             <?php foreach ($links as $url => $texto): ?>
-                <a href="<?= $url ?>"<?= $pagina === $url ? ' aria-current="page"' : '' ?>><?= $texto ?></a>
+                <a href="<?= $url ?>"<?= $paginaAtiva === $url ? ' aria-current="page"' : '' ?>><?= $texto ?></a>
             <?php endforeach; ?>
         </nav>
+        <a class="botao-secundario topo-busca" href="/explorar#busca">Buscar hardware…</a>
         <a class="home-botao home-entrar" href="<?= $autenticado ? '/painel' : '/login' ?>"><?= $autenticado ? 'Minha conta' : 'Entrar' ?></a>
     </div>
 </header>
-<main class="home-largura">
+<main class="home-largura" id="conteudo-principal" tabindex="-1">
     <?php
 }
 
@@ -47,5 +59,26 @@ function fecharPagina(): void
 </footer>
 </body>
 </html>
+    <?php
+}
+
+function abrirCartaoConta(): void
+{
+    ?>
+<div class="conta-grade">
+    <aside class="painel-claro conta-marca">
+        <img src="/radar.svg" width="72" height="72" alt="">
+        <p class="rotulo">Radar Hardware</p>
+        <p class="conta-chamada">Compre no momento certo.</p>
+    </aside>
+    <section class="cartao-conta">
+    <?php
+}
+
+function fecharCartaoConta(): void
+{
+    ?>
+    </section>
+</div>
     <?php
 }

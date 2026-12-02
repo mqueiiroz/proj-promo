@@ -248,7 +248,10 @@ def test_ct01_ciclo_da_promocao(aplicacao, monkeypatch):
     app = aplicacao
     assert app.consultar("SELECT ID FROM PRODUTO") == []
     assert app.consultar("SELECT ID FROM HISTORICO_PRECO") == []
-    assert app.requisitar("/").status == 200
+    inicio = app.requisitar("/")
+    inicio_legado = app.requisitar("/index.html")
+    assert inicio.status == inicio_legado.status == 200
+    assert inicio.texto == inicio_legado.texto
     vazia = app.requisitar("/api/produtos")
     assert vazia.status == 200, vazia.texto
     app.renderizar(vazia.json(), None)

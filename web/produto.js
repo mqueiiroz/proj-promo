@@ -6,22 +6,80 @@ const formatoDataColeta = new Intl.DateTimeFormat("pt-BR", {
     dateStyle: "short", timeStyle: "medium", timeZone: "UTC",
 });
 const formatoDiaColeta = new Intl.DateTimeFormat("pt-BR", { timeZone: "UTC" });
+const formatoVariacaoPreco = new Intl.NumberFormat("pt-BR", {
+    style: "percent", maximumFractionDigits: 1, signDisplay: "exceptZero",
+});
 const meioDiaMs = 12 * 60 * 60 * 1000;
 
-function exibirHistorico(historico) {
+let graficoHistorico;
+let carregamentoChart;
+let versaoHistorico = 0;
+
+function instanteColeta(registro) {
+    return Date.parse(registro.data.replace(" ", "T") + "Z");
+}
+
+function carregarChart() {
+    if (!carregamentoChart) {
+        carregamentoChart = new Promise((resolver, rejeitar) => {
+            const script = document.createElement("script");
+            script.src = "/vendor/chart.umd.min.js";
+            script.addEventListener("load", resolver, { once: true });
+            script.addEventListener("error", () => {
+                script.remove();
+                carregamentoChart = undefined;
+                rejeitar(new Error("Gráfico indisponível"));
+            }, { once: true });
+            document.head.append(script);
+        });
+    }
+    return carregamentoChart;
+}
+
+async function exibirHistorico(historico, dias) {
+    const versao = ++versaoHistorico;
     const secao = document.getElementById("historico");
     const mensagem = document.getElementById("estado-historico");
+    const grafico = document.getElementById("grafico");
+    const registros = document.getElementById("registros");
+    const tabela = document.getElementById("precos-registrados");
     secao.hidden = false;
+    mensagem.hidden = true;
+    grafico.hidden = true;
+    registros.hidden = true;
+    tabela.replaceChildren();
+    graficoHistorico?.destroy();
+    graficoHistorico = null;
+    const estatisticas = document.getElementById("estatisticas-historico");
+    const menorPreco = document.getElementById("menor-preco");
+    const variacaoPreco = document.getElementById("variacao-preco");
+    if (estatisticas) estatisticas.textContent = "";
+    if (menorPreco) menorPreco.hidden = true;
+    if (variacaoPreco) variacaoPreco.hidden = true;
     if (historico.length === 0) {
-        mensagem.textContent = "Ainda não há preços registrados para este produto.";
+        mensagem.textContent = dias ? "Nenhum preço registrado neste período."
+            : "Ainda não há preços registrados para este produto.";
         mensagem.hidden = false;
         return;
     }
 
     const pontos = historico.map(registro => ({
-        x: Date.parse(registro.data.replace(" ", "T") + "Z"),
+        x: instanteColeta(registro),
         y: Number(registro.preco),
     }));
+    if (estatisticas && menorPreco && variacaoPreco) {
+        const valores = pontos.map(ponto => ponto.y);
+        const minimo = valores.reduce((menor, valor) => Math.min(menor, valor), Infinity);
+        const maximo = valores.reduce((maior, valor) => Math.max(maior, valor), -Infinity);
+        const media = valores.reduce((total, valor) => total + valor, 0) / valores.length;
+        const primeiro = valores[0];
+        const variacao = primeiro > 0 ? (valores.at(-1) - primeiro) / primeiro : 0;
+        estatisticas.textContent = `Mínimo ${formatoPreco.format(minimo)} · Média ${formatoPreco.format(media)} · Máximo ${formatoPreco.format(maximo)}`;
+        preencherResumo(menorPreco, "Menor preço", formatoPreco.format(minimo));
+        preencherResumo(variacaoPreco, "Variação no período", valores.length > 1 && primeiro > 0
+            ? formatoVariacaoPreco.format(variacao)
+            : "Dados insuficientes");
+    }
     const linhas = document.createDocumentFragment();
     for (const ponto of pontos) {
         const linha = document.createElement("tr");
@@ -31,28 +89,30 @@ function exibirHistorico(historico) {
         );
         linhas.append(linha);
     }
-    document.getElementById("precos-registrados").append(linhas);
-    document.getElementById("registros").hidden = false;
+    tabela.append(linhas);
+    registros.hidden = false;
 
-    const grafico = document.getElementById("grafico");
     const instanteUnico = pontos[0].x === pontos[pontos.length - 1].x;
     try {
+        if (typeof Chart !== "function") await carregarChart();
+        if (versao !== versaoHistorico) return;
         grafico.hidden = false;
-        new Chart(document.getElementById("grafico-precos"), {
+        graficoHistorico = new Chart(document.getElementById("grafico-precos"), {
             type: "line",
             data: {
                 datasets: [{
                     label: "Preço registrado",
                     data: pontos,
-                    borderColor: "#8ae2c0",
-                    backgroundColor: "#8ae2c0",
-                    pointRadius: pontos.length === 1 ? 5 : 3,
+                    borderColor: "#22c55e",
+                    backgroundColor: "#22c55e",
+                    pointRadius: pontos.length === 1 ? 5 : pontos.length > 60 ? 0 : 3,
+                    pointHitRadius: 8,
                 }],
             },
             options: {
                 maintainAspectRatio: false,
                 animation: false,
-                color: "#e6edf5",
+                color: "#f8fafc",
                 plugins: {
                     legend: { display: false },
                     tooltip: { callbacks: {
@@ -63,70 +123,179 @@ function exibirHistorico(historico) {
                 scales: {
                     x: {
                         type: "linear",
+                        grid: { display: false },
                         ...(instanteUnico ? {
                             min: pontos[0].x - meioDiaMs,
                             max: pontos[0].x + meioDiaMs,
                         } : {}),
                         grace: "5%",
                         ticks: {
-                            color: "#4d6558",
+                            color: "#94a3b8",
                             maxTicksLimit: 5,
                             callback: valor => formatoDiaColeta.format(valor),
                         },
                     },
-                    y: { ticks: { color: "#4d6558", callback: valor => formatoPreco.format(valor) } },
+                    y: { grid: { color: "#263244" }, ticks: { color: "#94a3b8", callback: valor => formatoPreco.format(valor) } },
                 },
             },
         });
     } catch {
+        if (versao !== versaoHistorico) return;
         grafico.hidden = true;
         mensagem.textContent = "O gráfico está indisponível. Consulte os preços na tabela.";
         mensagem.hidden = false;
-        document.getElementById("registros").open = true;
+        registros.open = true;
     }
 }
 
-function organizarDetalhes(card, produto, id) {
-    const comparacao = document.getElementById("comparar-lojas");
-    if (!comparacao) return;
+function preencherResumo(bloco, rotulo, valor) {
+    bloco.replaceChildren(elemento("p", "rotulo", rotulo), elemento("strong", "valor-resumo", valor));
+    bloco.hidden = false;
+}
 
-    const loja = document.getElementById("oferta-loja");
-    const dados = elemento("div", "loja-dados", "");
-    dados.append(elemento("strong", "", produto.loja));
-    for (const seletor of [".preco", ".data-atualizacao", ".comparacao", ".estoque"]) {
-        const campo = card.querySelector(seletor);
-        if (campo) dados.append(campo);
+function renderizarComparacao(area, produto, id, ofertas) {
+    const cabecalho = elemento("section", "painel-claro", "");
+    cabecalho.append(elemento("h2", "", produto.nome),
+        elemento("p", "", ofertas.length === 1 ? "1 oferta disponível" : `${ofertas.length} ofertas disponíveis`));
+    const diferenca = ofertas.length > 1
+        ? Number(ofertas.at(-1).preco) - Number(ofertas[0].preco) : null;
+    const resumos = elemento("div", "resumos resumos-comparacao", "");
+    for (const [rotulo, valor] of [
+        ["Melhor oportunidade", ofertas[0]?.loja ?? "Sem oferta disponível"],
+        ["Diferença entre lojas", diferenca === null ? "Aguardando outra loja" : formatoPreco.format(diferenca)],
+        ["Lojas com ofertas", String(ofertas.length)],
+    ]) {
+        const resumo = elemento("article", "resumo", "");
+        preencherResumo(resumo, rotulo, valor);
+        resumos.append(resumo);
     }
-    loja.append(dados);
-    const link = card.querySelector(":scope > a");
-    if (link) {
-        link.classList.add("home-botao");
-        loja.append(link);
-        const aviso = card.querySelector(".aviso-afiliado");
-        if (aviso) loja.append(aviso);
+    const painel = elemento("section", "painel-claro", "");
+    painel.append(elemento("h2", "", "Ofertas por loja"));
+    const listaLojas = elemento("ul", "comparacao-lista", "");
+    for (const oferta of ofertas) {
+        const menor = Number(oferta.preco) === Number(ofertas[0].preco);
+        const linha = elemento("li", menor ? "comparacao-loja melhor-oferta" : "comparacao-loja", "");
+        linha.append(elemento("strong", "", oferta.loja),
+            elemento("strong", "valor-resumo", formatoPreco.format(Number(oferta.preco))),
+            elemento("span", "rotulo", menor ? "Melhor preço" : "Disponível"));
+        adicionarLinkDaLoja(linha, oferta, `Ver oferta na ${oferta.loja}`, "home-botao");
+        listaLojas.append(linha);
     }
-    comparacao.hidden = false;
+    painel.append(ofertas.length ? listaLojas : elemento("p", "", "Nenhuma loja monitorada tem uma oferta disponível."));
+    painel.append(elemento("p", "aviso-preco", "O preço pode ter mudado na loja."));
+    area.append(cabecalho, resumos, painel);
+    if (diferenca !== null) {
+        const economia = elemento("section", "resumo comparacao-economia", "");
+        preencherResumo(economia, "Economia potencial", formatoPreco.format(diferenca));
+        area.append(economia);
+    }
+    const detalhes = elemento("a", "botao-secundario", "Ver histórico do produto");
+    detalhes.href = caminhoDetalhes({ ...produto, id }) + "#historico";
+    area.append(detalhes);
+}
 
-    const ilustracao = elemento("div", "home-chip produto-chip", "");
-    ilustracao.setAttribute("aria-hidden", "true");
-    ilustracao.append(elemento("span", "", produto.categoria));
-    const titulo = elemento("div", "produto-titulo", "");
-    titulo.append(card.querySelector(".categoria"), card.querySelector("h1"));
-    card.prepend(ilustracao, titulo);
-    card.append(criarControleFavorito(id));
+function organizarDetalhes(card, produto, id, ofertas) {
+    const alerta = document.getElementById("preco-alvo");
+    const titulo = elemento("div", "produto-titulo cabecalho-pagina", "");
+    const categoria = nomesCategorias[produto.categoria] || produto.categoria;
+    titulo.append(elemento("p", "rotulo", `Ofertas / ${categoria}`), card.querySelector("h1"),
+        elemento("p", "", produto.loja));
+
+    const ilustracao = elemento("div", "painel-claro produto-ilustracao", "");
+    ilustracao.append(criarFotoProduto(produto, "eager"), elemento("h2", "", categoria));
+
+    card.className = "painel-claro produto-compra";
+    card.querySelector(".categoria").textContent = produto.disponivel && produto.preco != null
+        ? "Melhor preço encontrado" : "Preço registrado";
+    const acoes = elemento("div", "acoes", "");
+    const loja = card.querySelector(".oferta-loja-link");
+    if (loja) {
+        loja.textContent = "Ir para loja";
+        loja.append(elemento("span", "sr-only", " (abre em nova aba)"));
+        acoes.append(loja);
+    }
+    const linkAlerta = elemento("a", "botao-secundario", "Criar alerta");
+    linkAlerta.href = "#preco-alvo";
+    const formularioAlerta = criarFormularioAlerta(id, produto);
+    const dialogo = elemento("dialog", "painel-claro dialogo-alerta", "");
+    if (typeof dialogo.showModal === "function") {
+        const cabecalho = elemento("h2", "", "Criar alerta");
+        cabecalho.id = "titulo-dialogo-alerta";
+        dialogo.setAttribute("aria-labelledby", cabecalho.id);
+        const fechar = elemento("button", "botao-secundario", "Fechar");
+        fechar.type = "button";
+        const restaurarFormulario = () => {
+            if (dialogo.open || formularioAlerta.parentElement !== dialogo) return;
+            alerta.append(formularioAlerta);
+            linkAlerta.focus();
+        };
+        const fecharDialogo = () => {
+            dialogo.close();
+            restaurarFormulario();
+        };
+        fechar.addEventListener("click", fecharDialogo);
+        dialogo.append(cabecalho, elemento("p", "", "Defina o preço que deseja pagar."), fechar);
+        alerta.after(dialogo);
+        linkAlerta.setAttribute("aria-haspopup", "dialog");
+        linkAlerta.addEventListener("click", evento => {
+            evento.preventDefault();
+            dialogo.insertBefore(formularioAlerta, fechar);
+            dialogo.showModal();
+        });
+        dialogo.addEventListener("cancel", evento => {
+            evento.preventDefault();
+            fecharDialogo();
+        });
+        dialogo.addEventListener("close", restaurarFormulario);
+    }
+    if (ofertas.length > 1) {
+        const comparar = elemento("a", "botao-secundario", "Comparar lojas");
+        comparar.href = caminhoDetalhes({ ...produto, id }).replace(/^\/produto/, "/comparador");
+        acoes.append(comparar);
+    }
+    acoes.append(linkAlerta, criarControleFavorito(id));
+    card.append(acoes, elemento("p", "aviso-preco", "O preço pode ter mudado na loja."));
+
+    const grade = elemento("div", "produto-grade", "");
+    grade.append(ilustracao, card);
+    document.getElementById("detalhes").append(titulo, grade);
+
+    alerta.append(elemento("h2", "rotulo", "Preço-alvo"), formularioAlerta);
+    alerta.hidden = false;
+}
+
+function iniciarHistorico(historico) {
+    const controles = document.getElementById("periodos");
+    if (!controles || !historico.length) {
+        exibirHistorico(historico);
+        return;
+    }
+
+    controles.hidden = false;
+    const botoes = Array.from(controles.querySelectorAll("button"));
+    const mostrarPeriodo = dias => {
+        const agoraManaus = Date.now() - 4 * 60 * 60 * 1000;
+        const inicio = agoraManaus - dias * 24 * 60 * 60 * 1000;
+        const registros = historico.filter(registro => instanteColeta(registro) >= inicio);
+        for (const botao of botoes) botao.setAttribute("aria-pressed", String(Number(botao.dataset.dias) === dias));
+        exibirHistorico(registros, dias);
+    };
+    for (const botao of botoes) botao.addEventListener("click", () => mostrarPeriodo(Number(botao.dataset.dias)));
+    exibirHistorico(historico);
 }
 
 async function carregarProduto() {
     const estado = document.getElementById("estado-produto");
     const caminho = new URL(window.location.href).pathname;
-    const id = caminho.match(/^\/produto\/([1-9][0-9]{0,37})\/[a-z0-9-]+$/)?.[1];
+    const id = caminho.match(/^\/(?:produto|comparador)\/([1-9][0-9]{0,37})\/[a-z0-9-]+$/)?.[1];
     if (!/^[1-9][0-9]{0,37}$/.test(id)) {
         estado.textContent = "Selecione um produto na página de promoções.";
         return;
     }
 
     try {
-        const resposta = await fetch(`/api/produto.php?id=${id}`, {
+        const comparacao = document.getElementById("comparacao-produto");
+        const resposta = await fetch(`/api/produto.php?id=${id}&comparar=1`, {
             headers: { Accept: "application/json" },
             signal: AbortSignal.timeout(15000),
         });
@@ -135,12 +304,16 @@ async function carregarProduto() {
             return;
         }
         if (!resposta.ok) throw new Error("Falha na API");
-        const { produto, historico } = await resposta.json();
-        const card = criarCard(produto, "h1");
-        organizarDetalhes(card, produto, id);
-        document.getElementById("detalhes").append(card);
-        document.title = `${produto.nome} | Monitor de Hardware`;
-        exibirHistorico(historico);
+        const { produto, historico, ofertas = [] } = await resposta.json();
+        if (comparacao) {
+            renderizarComparacao(comparacao, produto, id, ofertas);
+        } else {
+            const card = criarCard(produto, "h1");
+            organizarDetalhes(card, produto, id, ofertas);
+            iniciarHistorico(historico);
+            if (window.location.hash === "#historico") document.getElementById("historico").scrollIntoView();
+        }
+        document.title = `${produto.nome} | Radar Hardware`;
         estado.hidden = true;
     } catch {
         estado.setAttribute("role", "alert");

@@ -24,14 +24,15 @@ function alterarFavorito(id, alvo) {
     localStorage.setItem(chaveFavoritos, JSON.stringify(favoritos));
 }
 
-function criarControleFavorito(id) {
-    const grupo = elemento("div", "controle-favorito", "");
-    const botao = elemento("button", "home-botao", "Salvar nos favoritos");
+function criarControleFavorito(id, compacto = false) {
+    const grupo = elemento("div", compacto ? "controle-favorito favorito-compacto" : "controle-favorito", "");
+    const botao = elemento("button", compacto ? "botao-secundario" : "home-botao", "Salvar nos favoritos");
     botao.type = "button";
     const estado = elemento("span", "", "");
     estado.setAttribute("role", "status");
     const atualizar = salvo => {
-        botao.textContent = salvo ? "Remover dos favoritos" : "Salvar nos favoritos";
+        botao.textContent = compacto ? (salvo ? "Favoritado" : "Favoritar")
+            : (salvo ? "Remover dos favoritos" : "Salvar nos favoritos");
         botao.setAttribute("aria-pressed", String(salvo));
     };
     try {
@@ -82,11 +83,14 @@ async function carregarFavoritos(lista) {
     }
 }
 
-function criarLinhaFavorito(id, alvo, produto) {
-    const linha = elemento("article", "favorito-linha", "");
-    const card = produto ? criarCard(produto) : elemento("div", "painel-claro", `Produto ${id} temporariamente indisponível.`);
-    const painel = elemento("section", "painel-claro", "");
-    const titulo = elemento("h2", "", "Alerta de preço");
+function criarFormularioAlerta(id, produto, alvo) {
+    if (alvo === undefined) {
+        try {
+            alvo = lerFavoritos()[id] ?? null;
+        } catch {
+            return elemento("p", "", "O armazenamento deste navegador está indisponível.");
+        }
+    }
     const estado = elemento("p", "", "");
     estado.setAttribute("role", "status");
     const formulario = elemento("form", "favorito-form", "");
@@ -97,8 +101,6 @@ function criarLinhaFavorito(id, alvo, produto) {
     campo.placeholder = "Preço-alvo em reais";
     const salvar = elemento("button", "home-botao", "Salvar alerta");
     salvar.type = "submit";
-    const remover = elemento("button", "acao-secundaria", "Remover favorito");
-    remover.type = "button";
     const mostrarAlvo = valor => {
         estado.textContent = valor === null ? "" : `Preço-alvo salvo: ${formatoPreco.format(valor)}`;
         if (valor !== null && produto?.disponivel && produto.preco != null && Number(produto.preco) <= valor) {
@@ -117,6 +119,21 @@ function criarLinhaFavorito(id, alvo, produto) {
             estado.textContent = "Não foi possível salvar o alerta.";
         }
     });
+    formulario.append(rotulo, campo, salvar);
+    const grupo = elemento("div", "alerta-formulario", "");
+    grupo.append(formulario, estado);
+    return grupo;
+}
+
+function criarLinhaFavorito(id, alvo, produto) {
+    const linha = elemento("article", "favorito-linha", "");
+    const card = produto ? criarCard(produto) : elemento("div", "painel-claro", `Produto ${id} temporariamente indisponível.`);
+    const painel = elemento("section", "painel-claro", "");
+    const titulo = elemento("h2", "", "Alerta de preço");
+    const estado = elemento("p", "", "");
+    estado.setAttribute("role", "status");
+    const remover = elemento("button", "acao-secundaria", "Remover favorito");
+    remover.type = "button";
     remover.addEventListener("click", () => {
         try {
             alterarFavorito(id, undefined);
@@ -127,8 +144,8 @@ function criarLinhaFavorito(id, alvo, produto) {
             estado.textContent = "Não foi possível remover o favorito.";
         }
     });
-    formulario.append(rotulo, campo, salvar);
-    painel.append(titulo, elemento("p", "", "Confira aqui se a última coleta atingiu seu preço-alvo."), formulario, estado, remover);
+    painel.append(titulo, elemento("p", "", "Confira aqui se a última coleta atingiu seu preço-alvo."),
+        criarFormularioAlerta(id, produto, alvo), remover, estado);
     linha.append(card, painel);
     return linha;
 }

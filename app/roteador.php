@@ -25,11 +25,11 @@ if (in_array($caminho, ['/login', '/painel', '/logout'], true)) {
 $idProduto = null;
 if ($caminho === '/produto.html') {
     $idProduto = $_GET['id'] ?? null;
-} elseif (preg_match('~\A/produto/([1-9][0-9]{0,37})(?:/[^/]+)?/?\z~', $caminho ?? '', $partes)) {
+} elseif (preg_match('~\A/(?:produto|comparador)/([1-9][0-9]{0,37})(?:/[^/]+)?/?\z~', $caminho ?? '', $partes)) {
     $idProduto = $partes[1];
 }
 $home = in_array($caminho, ['/', '/index.html'], true);
-if ($home || in_array($caminho, ['/explorar', '/produto.html'], true) || $idProduto !== null) {
+if ($home || in_array($caminho, ['/explorar', '/comparador', '/produto.html'], true) || $idProduto !== null) {
     require_once __DIR__ . '/limite-publico.php';
     if (!limitarRequisicoesPublicas('paginas', 60)) {
         return true;
@@ -56,7 +56,11 @@ if (is_string($idProduto) && preg_match('/\A[1-9][0-9]{0,37}\z/', $idProduto)) {
     }
     if ($produto !== false) {
         $nomeProduto = $produto['NOME'];
+        $comparador = str_starts_with($caminho, '/comparador/');
         $urlProduto = urlProduto($idProduto, $nomeProduto);
+        if ($comparador) {
+            $urlProduto = '/comparador' . substr($urlProduto, strlen('/produto'));
+        }
         if ($caminho !== $urlProduto) {
             header('Location: ' . $urlProduto, true, 302);
             return true;
@@ -68,31 +72,22 @@ if (is_string($idProduto) && preg_match('/\A[1-9][0-9]{0,37}\z/', $idProduto)) {
             'preco' => $produto['PRECO_ATUAL'] === null ? null : (string) $produto['PRECO_ATUAL'],
             'disponivel' => (int) $produto['DISPONIVEL'] === 1,
         ];
-        $caminho = '/produto';
+        $caminho = $comparador ? '/comparacao' : '/produto';
     }
 }
 
-if ($home || isset($urlProduto) || in_array($caminho, ['/explorar', '/favoritos', '/sobre', '/privacidade', '/criar-conta', '/recuperar-senha'], true)) {
+if ($home || isset($urlProduto) || in_array($caminho, ['/explorar', '/comparador', '/favoritos', '/sobre', '/privacidade', '/criar-conta', '/recuperar-senha'], true)) {
     header('Content-Type: text/html; charset=UTF-8');
     $cacheSegundos = match ($caminho) {
-        '/', '/index.html', '/explorar', '/produto' => 300,
+        '/', '/index.html', '/explorar', '/comparador', '/produto', '/comparacao' => 300,
         '/sobre', '/privacidade' => 3600,
         default => null,
     };
     if ($cacheSegundos !== null && in_array($_SERVER['REQUEST_METHOD'] ?? 'GET', ['GET', 'HEAD'], true)) {
         header("Cache-Control: public, max-age={$cacheSegundos}, must-revalidate");
     }
-    header("Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'");
-    if ($home) {
-        require_once __DIR__ . '/metadados.php';
-        $html = file_get_contents(dirname(__DIR__) . '/web/index.html');
-        ob_start();
-        imprimirMetadados('Ofertas de hardware', '/');
-        $metadados = ob_get_clean();
-        echo str_replace('<!-- metadados -->', $metadados, $html);
-    } else {
-        require __DIR__ . '/paginas.php';
-    }
+    header("Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' https://images.kabum.com.br; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'");
+    require __DIR__ . ($home ? '/inicio.php' : '/paginas.php');
     return true;
 }
 
@@ -102,8 +97,8 @@ if ($caminho === '/api/produtos') {
 }
 
 if (in_array($caminho, [
-    '/app.js', '/style.css', '/home.css', '/compartilhar.png', '/api/produtos.php', '/api/produto.php',
-    '/produto.js', '/explorar.js', '/favoritos.js', '/metricas.js', '/paginas.css', '/vendor/chart.umd.min.js',
+    '/app.js', '/style.css', '/home.css', '/compartilhar.png', '/radar.svg', '/hardware.svg', '/api/produtos.php', '/api/produto.php',
+    '/produto.js', '/explorar.js', '/favoritos.js', '/metricas.js', '/paginas.css', '/vendor/chart.umd.min.js', '/fonts/InterVariable.woff2',
 ], true)) {
     return false; // O servidor entrega o arquivo estático ou executa o endpoint PHP.
 }

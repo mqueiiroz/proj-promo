@@ -9,7 +9,7 @@
         <?php if ($metricas === []): ?>
             <p>Nenhuma métrica registrada no período.</p>
         <?php else: ?>
-            <div class="tabela-eventos">
+            <div class="tabela-eventos" role="region" aria-labelledby="periodo-metricas" tabindex="0">
                 <table aria-label="Visitas e cliques por dia">
                     <thead><tr><th scope="col">Dia (Manaus)</th><th scope="col">Visitas</th><th scope="col">Cliques</th></tr></thead>
                     <tbody>

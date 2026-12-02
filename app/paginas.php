@@ -6,41 +6,63 @@ $titulos = [
     '/explorar' => 'Explorar ofertas', '/favoritos' => 'Favoritos e alertas',
     '/sobre' => 'Como funciona', '/privacidade' => 'Política de privacidade',
     '/criar-conta' => 'Criar conta', '/recuperar-senha' => 'Recuperar senha',
+    '/comparador' => 'Comparador', '/comparacao' => 'Comparador de preços',
     '/produto' => $nomeProduto ?? 'Detalhes do produto',
 ];
 $scripts = match ($caminho) {
-    '/explorar' => ['/app.js', '/explorar.js', '/metricas.js'],
+    '/explorar', '/comparador' => ['/app.js', '/favoritos.js', '/explorar.js', '/metricas.js'],
     '/favoritos' => ['/app.js', '/favoritos.js', '/metricas.js'],
-    '/produto' => ['/app.js', '/vendor/chart.umd.min.js', '/favoritos.js', '/produto.js', '/metricas.js'],
+    '/produto' => ['/app.js', '/favoritos.js', '/produto.js', '/metricas.js'],
+    '/comparacao' => ['/app.js', '/produto.js', '/metricas.js'],
     '/sobre', '/privacidade' => ['/metricas.js'],
     default => [],
 };
 abrirPagina($titulos[$caminho], $caminho, $scripts, produtoMeta: $produtoMeta ?? null);
 ?>
-<?php if ($caminho === '/explorar'): ?>
-    <h1>Explorar ofertas</h1>
-    <div class="explorar-filtros">
+<?php if (in_array($caminho, ['/explorar', '/comparador'], true)): ?>
+    <?php $comparadorCatalogo = $caminho === '/comparador'; $historicoCatalogo = ($_GET['modo'] ?? '') === 'historico'; ?>
+    <div class="cabecalho-pagina">
+        <p class="rotulo"><?= $comparadorCatalogo ? 'Comparador' : ($historicoCatalogo ? 'Histórico' : 'Catálogo') ?></p>
+        <h1><?= $comparadorCatalogo ? 'Compare antes de comprar' : ($historicoCatalogo ? 'Histórico de preços' : 'Encontre seu próximo upgrade') ?></h1>
+        <p><?= $comparadorCatalogo || $historicoCatalogo ? 'Selecione um produto para continuar.' : 'Filtre por categoria, loja e preço.' ?></p>
+    </div>
+    <div class="categorias-rapidas" role="group" aria-label="Categorias de hardware"></div>
+    <div class="catalogo-grade">
+    <aside class="explorar-filtros painel-claro">
+        <h2>Filtros</h2>
         <label class="sr-only" for="busca">Buscar por produto ou modelo</label>
         <input id="busca" type="search" placeholder="Buscar por produto ou modelo…">
         <div class="explorar-seletores">
-            <label class="sr-only" for="categoria">Categoria</label>
+            <label for="categoria">Categoria</label>
             <select id="categoria"><option value="">Categoria</option><option value="CPU">Processadores</option><option value="GPU">Placas de vídeo</option><option value="SSD">SSDs</option><option value="RAM">Memórias RAM</option><option value="FONTE">Fontes de alimentação</option><option value="COOLER">Air coolers</option><option value="WATER_COOLER">Water coolers</option><option value="GABINETE">Gabinetes</option><option value="HD">HDs</option><option value="PLACA_MAE">Placas-mãe</option></select>
-            <label class="sr-only" for="filtro-loja">Loja</label>
+            <label for="filtro-loja">Loja</label>
             <select id="filtro-loja"><option value="">Loja</option></select>
-            <label class="sr-only" for="faixa">Faixa de preço</label>
+            <label for="faixa">Faixa de preço</label>
             <select id="faixa"><option value="">Faixa de preço</option><option value="500">Até R$ 500</option><option value="1000">Até R$ 1.000</option><option value="2000">Até R$ 2.000</option></select>
-            <label class="sr-only" for="ordem">Ordenar ofertas</label>
-            <select id="ordem"><option value="">Maior desconto</option><option value="menor">Menor preço</option><option value="maior">Maior preço</option></select>
         </div>
+        <button id="aplicar-filtros" class="home-botao" type="button">Aplicar filtros</button>
+    </aside>
+    <div class="catalogo-resultados">
+        <div class="catalogo-topo">
+            <div class="catalogo-contagem"><h2 id="total-ofertas" aria-live="polite">Ofertas</h2><span id="total-quedas"></span></div>
+            <label for="ordem">Ordenar por</label>
+            <select id="ordem"><option value="">Melhor oportunidade</option><option value="menor">Menor preço</option><option value="maior">Maior preço</option></select>
+        </div>
+        <div id="estado" class="mensagem" role="status">Carregando ofertas…</div>
+        <div id="produtos" class="produtos"></div>
+        <button id="mais-ofertas" class="botao-secundario mais-ofertas" type="button" hidden>Mostrar mais ofertas</button>
     </div>
-    <h2 id="total-ofertas" aria-live="polite">Ofertas</h2>
+    </div>
+    <section class="painel-claro catalogo-alerta">
+        <h2>Não encontrou o preço ideal?</h2>
+        <p>Abra uma oferta para definir um preço-alvo ou gerencie seus alertas.</p>
+        <a class="home-botao" href="/favoritos">Ver alertas de preço</a>
+    </section>
     <p class="aviso-preco">O preço pode ter mudado na loja.</p>
-    <div id="estado" class="mensagem" role="status">Carregando ofertas…</div>
-    <div id="produtos" class="produtos"></div>
 <?php elseif ($caminho === '/favoritos'): ?>
     <h1>Favoritos e alertas</h1>
     <p class="aviso-preco">O preço pode ter mudado na loja.</p>
-    <p id="estado-favoritos" role="status">Carregando favoritos…</p>
+    <p id="estado-favoritos" class="mensagem" role="status">Carregando favoritos…</p>
     <div id="favoritos-lista"></div>
 <?php elseif ($caminho === '/sobre'): ?>
     <h1>Como funciona</h1>
@@ -78,10 +100,10 @@ abrirPagina($titulos[$caminho], $caminho, $scripts, produtoMeta: $produtoMeta ??
         <h2>Contato sobre privacidade</h2>
         <p>Para tirar dúvidas ou enviar uma solicitação sobre seus dados pessoais, escreva para <a href="mailto:matheus_queiroz_guerreiro@hotmail.com">matheus_queiroz_guerreiro@hotmail.com</a>.</p>
     </section>
-<?php elseif ($caminho === '/produto'): ?>
+<?php elseif (in_array($caminho, ['/produto', '/comparacao'], true)): ?>
     <?php require __DIR__ . '/detalhes-pagina.php'; ?>
 <?php else: ?>
-    <section class="cartao-conta">
+    <?php abrirCartaoConta(); ?>
         <h1><?= $titulos[$caminho] ?></h1>
         <?php if ($caminho === '/criar-conta'): ?>
             <p>O cadastro público ainda está indisponível. As contas administrativas são cadastradas pelo responsável pelo projeto.</p>
@@ -101,6 +123,6 @@ abrirPagina($titulos[$caminho], $caminho, $scripts, produtoMeta: $produtoMeta ??
             </fieldset>
         <?php endif; ?>
         <p><a class="acao-secundaria" href="/login">← Voltar para entrar</a></p>
-    </section>
+    <?php fecharCartaoConta(); ?>
 <?php endif; ?>
 <?php fecharPagina(); ?>
