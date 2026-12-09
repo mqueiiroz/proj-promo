@@ -17,7 +17,7 @@ if ($caminho === '/robots.txt' || $caminho === '/sitemap.xml') {
     return true;
 }
 
-if (in_array($caminho, ['/login', '/painel', '/logout'], true)) {
+if (in_array($caminho, ['/login', '/painel', '/logout', '/criar-conta', '/conta'], true)) {
     require __DIR__ . '/painel.php';
     return true;
 }
@@ -76,7 +76,7 @@ if (is_string($idProduto) && preg_match('/\A[1-9][0-9]{0,37}\z/', $idProduto)) {
     }
 }
 
-if ($home || isset($urlProduto) || in_array($caminho, ['/explorar', '/comparador', '/favoritos', '/sobre', '/privacidade', '/criar-conta', '/recuperar-senha'], true)) {
+if ($home || isset($urlProduto) || in_array($caminho, ['/explorar', '/comparador', '/favoritos', '/sobre', '/privacidade', '/recuperar-senha'], true)) {
     header('Content-Type: text/html; charset=UTF-8');
     $cacheSegundos = match ($caminho) {
         '/', '/index.html', '/explorar', '/comparador', '/produto', '/comparacao' => 300,

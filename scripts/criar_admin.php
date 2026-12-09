@@ -17,7 +17,9 @@ try {
     $hash = password_hash($senha, PASSWORD_ARGON2ID);
     unset($entrada, $senha);
     $banco = conectarBanco();
-    $consulta = $banco->prepare('INSERT INTO USUARIO (EMAIL, SENHA_HASH) VALUES (:email, :hash)');
+    $consulta = $banco->prepare(
+        "INSERT INTO USUARIO (EMAIL, SENHA_HASH, PAPEL) VALUES (:email, :hash, 'administrador')"
+    );
     $consulta->execute(['email' => $email, 'hash' => $hash]);
     fwrite(STDOUT, "Administrador cadastrado.\n");
 } catch (Throwable $erro) {

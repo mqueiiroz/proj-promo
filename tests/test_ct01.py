@@ -245,6 +245,33 @@ def entrar_no_painel(app):
     assert autenticado.status == 303 and autenticado.cabecalhos["Location"] == "/painel"
 
 
+def test_cadastro_publico_nao_concede_acesso_administrativo(aplicacao):
+    app = aplicacao
+    cadastro = app.requisitar("/criar-conta")
+    token = re.search(r'name="csrf" value="([0-9a-f]{64})"', cadastro.texto)[1]
+    conta = {"email": "visitante@example.com", "senha": SENHA, "papel": "administrador"}
+    assert app.requisitar("/criar-conta", conta).status == 403
+    resposta = app.requisitar("/criar-conta", {**conta, "csrf": token})
+    assert resposta.status == 303 and resposta.cabecalhos["Location"] == "/login"
+
+    login = app.requisitar("/login")
+    token = re.search(r'name="csrf" value="([0-9a-f]{64})"', login.texto)[1]
+    resposta = app.requisitar("/login", {**conta, "csrf": token})
+    assert resposta.status == 303 and resposta.cabecalhos["Location"] == "/conta"
+    assert "Minha conta" in app.requisitar("/conta").texto
+    assert app.requisitar("/favoritos").status == 200
+    for caminho in ("/painel", "/painel?secao=produtos", "/painel?secao=metricas"):
+        assert app.requisitar(caminho).status == 403
+
+    pagina = app.requisitar("/conta")
+    token = re.search(r'name="csrf" value="([0-9a-f]{64})"', pagina.texto)[1]
+    assert app.requisitar("/logout", {"csrf": token}).status == 303
+    assert app.requisitar("/painel").status == 303
+    entrar_no_painel(app)
+    assert app.requisitar("/conta").status == 200
+    assert app.requisitar("/painel").status == 200
+
+
 def test_ct01_ciclo_da_promocao(aplicacao, monkeypatch):
     app = aplicacao
     assert app.consultar("SELECT ID FROM PRODUTO") == []

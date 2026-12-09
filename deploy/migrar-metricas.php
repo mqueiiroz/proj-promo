@@ -16,6 +16,11 @@ try {
         $banco->exec($sql);
     }
     $banco->commit();
+    $sqlContas = file_get_contents(dirname(__DIR__) . '/docs/06_preparar_contas_publicas_postgresql.sql');
+    if ($sqlContas === false) {
+        throw new RuntimeException('Migração de contas indisponível.');
+    }
+    $banco->exec($sqlContas);
     echo "Tabela de métricas pronta.\n";
 } catch (Throwable) {
     fwrite(STDERR, "Falha ao preparar a tabela de métricas no PostgreSQL.\n");

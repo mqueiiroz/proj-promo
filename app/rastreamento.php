@@ -7,7 +7,7 @@ $origem = origemPublica();
 if ($caminho === '/robots.txt') {
     header('Content-Type: text/plain; charset=UTF-8');
     echo "User-agent: *\n";
-    foreach (['/painel', '/login', '/logout', '/criar-conta', '/recuperar-senha', '/favoritos', '/api/'] as $rota) {
+    foreach (['/painel', '/login', '/logout', '/criar-conta', '/conta', '/recuperar-senha', '/favoritos', '/api/'] as $rota) {
         echo "Disallow: {$rota}\n";
     }
     echo "\nSitemap: {$origem}/sitemap.xml\n";

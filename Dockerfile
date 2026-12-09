@@ -15,6 +15,7 @@ COPY web/ /var/www/web/
 COPY deploy/index.php /var/www/web/index.php
 COPY deploy/migrar-metricas.php /var/www/deploy/migrar-metricas.php
 COPY docs/05_criar_metricas_diarias.sql /var/www/docs/05_criar_metricas_diarias.sql
+COPY docs/06_preparar_contas_publicas_postgresql.sql /var/www/docs/06_preparar_contas_publicas_postgresql.sql
 
 EXPOSE 10000
 

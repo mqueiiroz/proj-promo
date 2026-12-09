@@ -5,7 +5,7 @@ require __DIR__ . '/layout.php';
 $titulos = [
     '/explorar' => 'Explorar ofertas', '/favoritos' => 'Favoritos e alertas',
     '/sobre' => 'Como funciona', '/privacidade' => 'Política de privacidade',
-    '/criar-conta' => 'Criar conta', '/recuperar-senha' => 'Recuperar senha',
+    '/recuperar-senha' => 'Recuperar senha',
     '/comparador' => 'Comparador', '/comparacao' => 'Comparador de preços',
     '/produto' => $nomeProduto ?? 'Detalhes do produto',
 ];
@@ -105,23 +105,7 @@ abrirPagina($titulos[$caminho], $caminho, $scripts, produtoMeta: $produtoMeta ??
 <?php else: ?>
     <?php abrirCartaoConta(); ?>
         <h1><?= $titulos[$caminho] ?></h1>
-        <?php if ($caminho === '/criar-conta'): ?>
-            <p>O cadastro público ainda está indisponível. As contas administrativas são cadastradas pelo responsável pelo projeto.</p>
-            <fieldset class="formulario-painel conta-indisponivel" disabled>
-                <legend class="sr-only">Cadastro indisponível</legend>
-                <label for="cadastro-nome">Nome</label><input id="cadastro-nome" type="text">
-                <label for="cadastro-email">E-mail</label><input id="cadastro-email" type="email">
-                <label for="cadastro-senha">Senha</label><input id="cadastro-senha" type="password">
-                <button class="home-botao" type="button">Criar conta</button>
-            </fieldset>
-        <?php else: ?>
-            <p>A recuperação por e-mail ainda está indisponível. Para recuperar o acesso administrativo, fale com o responsável pelo projeto.</p>
-            <fieldset class="formulario-painel conta-indisponivel" disabled>
-                <legend class="sr-only">Recuperação indisponível</legend>
-                <label for="recuperacao-email">E-mail</label><input id="recuperacao-email" type="email">
-                <button class="home-botao" type="button">Enviar link por e-mail</button>
-            </fieldset>
-        <?php endif; ?>
+        <p>A recuperação por e-mail ainda está indisponível. Para recuperar o acesso administrativo, fale com o responsável pelo projeto.</p>
         <p><a class="acao-secundaria" href="/login">← Voltar para entrar</a></p>
     <?php fecharCartaoConta(); ?>
 <?php endif; ?>

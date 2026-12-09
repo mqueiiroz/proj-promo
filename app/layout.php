@@ -48,7 +48,7 @@ function abrirPagina(string $titulo, string $pagina, array $scripts = [], bool $
             <?php endforeach; ?>
         </nav>
         <a class="botao-secundario topo-busca" href="/explorar#busca">Buscar hardware…</a>
-        <a class="home-botao home-entrar" href="<?= $autenticado ? '/painel' : '/login' ?>"><?= $autenticado ? 'Minha conta' : 'Entrar' ?></a>
+        <a class="home-botao home-entrar" href="<?= $autenticado ? '/conta' : '/login' ?>"><?= $autenticado ? 'Minha conta' : 'Entrar' ?></a>
     </div>
 </header>
 <main class="home-largura" id="conteudo-principal" tabindex="-1">

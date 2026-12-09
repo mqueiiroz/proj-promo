@@ -8,6 +8,7 @@ function iniciarSessaoPainel(): void
     ini_set('session.use_strict_mode', '1');
     ini_set('session.use_only_cookies', '1');
     session_name('promo_painel');
+    session_cache_limiter('');
     session_set_cookie_params([
         'lifetime' => 0,
         'path' => '/',
@@ -79,16 +80,40 @@ function registrarTentativaPainel(): bool
     }
 }
 
-function autenticarPainel(string $email, string $senha): ?string
+function autenticarConta(string $email, string $senha): ?array
 {
     $usuario = false;
     if (emailPainelValido($email)) {
-        $consulta = conectarBanco()->prepare('SELECT ID, SENHA_HASH FROM USUARIO WHERE EMAIL = :email');
+        $consulta = conectarBanco()->prepare('SELECT ID, SENHA_HASH, PAPEL FROM USUARIO WHERE EMAIL = :email');
         $consulta->execute(['email' => $email]);
         $usuario = $consulta->fetch();
     }
     $hash = $usuario === false ? HASH_LOGIN_INEXISTENTE : $usuario['SENHA_HASH'];
     $limite = str_starts_with($hash, '$2') ? 72 : 1024;
     $senhaValida = strlen($senha) <= $limite && !str_contains($senha, "\0") && password_verify($senha, $hash);
-    return $senhaValida && $usuario !== false ? (string) $usuario['ID'] : null;
+    return $senhaValida && $usuario !== false ? $usuario : null;
+}
+
+function papelConta(string $id): ?string
+{
+    $consulta = conectarBanco()->prepare('SELECT PAPEL FROM USUARIO WHERE ID = :id');
+    $consulta->execute(['id' => $id]);
+    $papel = $consulta->fetchColumn();
+    return is_string($papel) ? $papel : null;
+}
+
+function criarContaVisitante(string $email, string $senha): bool
+{
+    $consulta = conectarBanco()->prepare(
+        "INSERT INTO USUARIO (EMAIL, SENHA_HASH, PAPEL) VALUES (:email, :hash, 'visitante')"
+    );
+    try {
+        $consulta->execute(['email' => $email, 'hash' => password_hash($senha, PASSWORD_ARGON2ID)]);
+        return true;
+    } catch (PDOException $erro) {
+        if ($erro->getCode() === '23505' || (int) ($erro->errorInfo[1] ?? 0) === 1) {
+            return false;
+        }
+        throw $erro;
+    }
 }

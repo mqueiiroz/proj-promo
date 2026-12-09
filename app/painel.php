@@ -13,7 +13,7 @@ header("Content-Security-Policy: default-src 'none'; style-src 'self'; font-src 
 
 $metodo = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 $permitidos = match ($caminho) {
-    '/login' => ['GET', 'POST'],
+    '/login', '/criar-conta' => ['GET', 'POST'],
     '/logout' => ['POST'],
     default => ['GET'],
 };
@@ -24,8 +24,15 @@ if (!in_array($metodo, $permitidos, true)) {
 }
 
 $mensagem = '';
+$papel = null;
 try {
     iniciarSessaoPainel();
+    if (isset($_SESSION['usuario_id'])) {
+        $papel = papelConta((string) $_SESSION['usuario_id']);
+        if ($papel === null) {
+            $_SESSION = [];
+        }
+    }
     if ($metodo === 'POST' && !tokenPainelValido()) {
         http_response_code(403);
         $mensagem = 'Sessão do formulário expirada. Recarregue a página e tente novamente.';
@@ -39,9 +46,40 @@ try {
         session_destroy();
         header('Location: /login', true, 303);
         return;
-    } elseif ($caminho === '/painel' && !isset($_SESSION['usuario_id'])) {
+    } elseif (in_array($caminho, ['/painel', '/conta'], true) && !isset($_SESSION['usuario_id'])) {
         header('Location: /login', true, 303);
         return;
+    } elseif ($caminho === '/painel' && $papel !== 'administrador') {
+        http_response_code(403);
+        abrirPagina('Acesso restrito', $caminho);
+        echo '<h1>Acesso restrito</h1><p>O painel é exclusivo de administradores.</p><a href="/conta">Minha conta</a>';
+        fecharPagina();
+        return;
+    } elseif ($caminho === '/criar-conta') {
+        if ($papel !== null) {
+            header('Location: /conta', true, 303);
+            return;
+        }
+        if ($metodo === 'POST') {
+            $email = is_string($_POST['email'] ?? null) ? strtolower(trim($_POST['email'])) : '';
+            $senha = is_string($_POST['senha'] ?? null) ? $_POST['senha'] : '';
+            if (!registrarTentativaPainel()) {
+                http_response_code(429);
+                header('Retry-After: 300');
+                $mensagem = 'Muitas tentativas. Aguarde alguns minutos e tente novamente.';
+            } elseif (!emailPainelValido($email) || strlen($senha) > 1024 || str_contains($senha, "\0")
+                || preg_match('/\A.{8,}\z/us', $senha) !== 1) {
+                http_response_code(422);
+                $mensagem = 'Informe um e-mail válido e uma senha de pelo menos 8 caracteres.';
+            } elseif (!criarContaVisitante($email, $senha)) {
+                http_response_code(409);
+                $mensagem = 'Não foi possível criar a conta com esse e-mail. Se já tiver uma conta, entre.';
+            } else {
+                $_SESSION['cadastro_concluido'] = true;
+                header('Location: /login', true, 303);
+                return;
+            }
+        }
     } elseif ($caminho === '/login') {
         if (!isset($_SESSION['usuario_id']) && $metodo === 'POST') {
             if (!registrarTentativaPainel()) {
@@ -51,12 +89,13 @@ try {
             } else {
                 $email = $_POST['email'] ?? '';
                 $senha = $_POST['senha'] ?? '';
-                $usuario = autenticarPainel(is_string($email) ? strtolower(trim($email)) : '', is_string($senha) ? $senha : '');
+                $usuario = autenticarConta(is_string($email) ? strtolower(trim($email)) : '', is_string($senha) ? $senha : '');
                 if ($usuario !== null) {
                     if (!session_regenerate_id(true)) {
                         throw new RuntimeException('Sessão indisponível.');
                     }
-                    $_SESSION = ['usuario_id' => $usuario, 'ultima_atividade' => time()];
+                    $papel = $usuario['PAPEL'];
+                    $_SESSION = ['usuario_id' => (string) $usuario['ID'], 'ultima_atividade' => time()];
                 } else {
                     http_response_code(401);
                     $mensagem = 'E-mail ou senha inválidos.';
@@ -64,7 +103,7 @@ try {
             }
         }
         if (isset($_SESSION['usuario_id'])) {
-            header('Location: /painel', true, 303);
+            header('Location: ' . ($papel === 'administrador' ? '/painel' : '/conta'), true, 303);
             return;
         }
     }
@@ -73,12 +112,16 @@ try {
         $_SESSION['ultima_atividade'] = time();
     }
     $csrf = tokenPainel();
+    $cadastroConcluido = $caminho === '/login' && $metodo === 'GET' && !empty($_SESSION['cadastro_concluido']);
+    if ($cadastroConcluido) {
+        unset($_SESSION['cadastro_concluido']);
+    }
 } catch (Throwable $erro) {
     http_response_code(503);
     echo 'O painel está temporariamente indisponível.';
     return;
 }
-$mostrarPainel = $autenticado && $caminho === '/painel';
+$mostrarPainel = $papel === 'administrador' && $caminho === '/painel';
 $secao = $mostrarPainel ? ($_GET['secao'] ?? '') : '';
 $mostrarProdutos = $secao === 'produtos';
 $mostrarMetricas = $secao === 'metricas';
@@ -111,16 +154,24 @@ if ($mostrarPainel) {
         http_response_code(503);
     }
 }
-abrirPagina($autenticado ? 'Painel administrativo' : 'Entrar', $caminho, [], $autenticado);
+abrirPagina(match (true) {
+    $mostrarPainel => 'Painel administrativo',
+    $autenticado => 'Minha conta',
+    $caminho === '/criar-conta' => 'Criar conta',
+    default => 'Entrar',
+}, $caminho, [], $autenticado);
 ?>
     <?php if ($mensagem !== ''): ?>
         <p role="alert"><?= htmlspecialchars($mensagem, ENT_QUOTES, 'UTF-8') ?></p>
     <?php endif; ?>
+    <?php if ($cadastroConcluido): ?><p role="status">Conta criada. Entre com seu e-mail e senha.</p><?php endif; ?>
     <?php if ($autenticado): ?>
         <div class="painel-topo">
             <div>
-                <h1><?= $tituloPainel ?></h1>
-                <?php if (!$mostrarProdutos && !$mostrarMetricas): ?><p>Acompanhe as consultas ao feed e a última importação de cada produto.</p><?php endif; ?>
+                <h1><?= $mostrarPainel ? $tituloPainel : 'Minha conta' ?></h1>
+                <?php if ($mostrarPainel && !$mostrarProdutos && !$mostrarMetricas): ?><p>Acompanhe as consultas ao feed e a última importação de cada produto.</p><?php endif; ?>
+                <?php if (!$mostrarPainel): ?><a href="/favoritos">Favoritos e alertas</a><?php endif; ?>
+                <?php if (!$mostrarPainel && $papel === 'administrador'): ?><a href="/painel">Painel administrativo</a><?php endif; ?>
             </div>
             <form action="/logout" method="post">
                 <input type="hidden" name="csrf" value="<?= $csrf ?>">
@@ -145,18 +196,23 @@ abrirPagina($autenticado ? 'Painel administrativo' : 'Entrar', $caminho, [], $au
         <?php endif; ?>
     <?php else: ?>
         <?php abrirCartaoConta(); ?>
-        <h1>Entrar</h1>
-        <form class="formulario-painel" action="/login" method="post">
+        <?php $criandoConta = $caminho === '/criar-conta'; ?>
+        <h1><?= $criandoConta ? 'Criar conta' : 'Entrar' ?></h1>
+        <form class="formulario-painel" action="<?= $criandoConta ? '/criar-conta' : '/login' ?>" method="post">
             <input type="hidden" name="csrf" value="<?= $csrf ?>">
             <label for="email">E-mail</label>
             <input id="email" name="email" type="email" autocomplete="username" maxlength="200" required>
             <label for="senha">Senha</label>
-            <input id="senha" name="senha" type="password" autocomplete="current-password" maxlength="1024" required>
-            <button class="home-botao" type="submit">Entrar</button>
+            <input id="senha" name="senha" type="password" autocomplete="<?= $criandoConta ? 'new-password' : 'current-password' ?>" maxlength="1024" <?= $criandoConta ? 'minlength="8"' : '' ?> required>
+            <button class="home-botao" type="submit"><?= $criandoConta ? 'Criar conta' : 'Entrar' ?></button>
         </form>
         <nav class="conta-links" aria-label="Opções da conta">
-            <a class="acao-secundaria" href="/criar-conta">Criar conta</a>
-            <a class="acao-secundaria" href="/recuperar-senha">Esqueci minha senha</a>
+            <?php if ($criandoConta): ?>
+                <a class="acao-secundaria" href="/login">Já tenho conta</a>
+            <?php else: ?>
+                <a class="acao-secundaria" href="/criar-conta">Criar conta</a>
+                <a class="acao-secundaria" href="/recuperar-senha">Esqueci minha senha</a>
+            <?php endif; ?>
         </nav>
         <?php fecharCartaoConta(); ?>
     <?php endif; ?>
