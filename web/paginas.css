@@ -24,8 +24,9 @@ main > .painel-claro { margin-bottom: 24px; }
 .radar .conta-marca .conta-chamada { color: var(--texto); font-size: clamp(1.3rem, 3vw, 2rem); font-weight: 750; margin-top: 0; }
 .cartao-conta h1 { margin: 0 0 30px; }
 .formulario-painel { display: grid; gap: 8px; margin-top: 30px; }
+.excluir-conta { max-width: 28rem; }
 .cartao-conta label { font-weight: 650; font-size: .9rem; }
-.cartao-conta input, .explorar-filtros :is(input, select), .favorito-form input, .catalogo-topo select {
+.cartao-conta input, .excluir-conta input[type="password"], .explorar-filtros :is(input, select), .favorito-form input, .catalogo-topo select {
     background: var(--fundo);
     color: var(--texto);
     border: 1px solid var(--borda-controle);

@@ -13,7 +13,7 @@ header("Content-Security-Policy: default-src 'none'; style-src 'self'; font-src 
 
 $metodo = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 $permitidos = match ($caminho) {
-    '/login', '/criar-conta' => ['GET', 'POST'],
+    '/login', '/criar-conta', '/conta' => ['GET', 'POST'],
     '/logout' => ['POST'],
     default => ['GET'],
 };
@@ -24,12 +24,14 @@ if (!in_array($metodo, $permitidos, true)) {
 }
 
 $mensagem = '';
+$conta = null;
 $papel = null;
 try {
     iniciarSessaoPainel();
     if (isset($_SESSION['usuario_id'])) {
-        $papel = papelConta((string) $_SESSION['usuario_id']);
-        if ($papel === null) {
+        $conta = dadosConta((string) $_SESSION['usuario_id']);
+        $papel = $conta['PAPEL'] ?? null;
+        if ($conta === null) {
             $_SESSION = [];
         }
     }
@@ -37,18 +39,29 @@ try {
         http_response_code(403);
         $mensagem = 'Sessão do formulário expirada. Recarregue a página e tente novamente.';
     } elseif ($caminho === '/logout') {
-        $_SESSION = [];
-        $cookie = session_get_cookie_params();
-        setcookie(session_name(), '', [
-            'expires' => time() - 3600, 'path' => $cookie['path'],
-            'secure' => $cookie['secure'], 'httponly' => true, 'samesite' => 'Strict',
-        ]);
-        session_destroy();
+        encerrarSessaoConta();
         header('Location: /login', true, 303);
         return;
     } elseif (in_array($caminho, ['/painel', '/conta'], true) && !isset($_SESSION['usuario_id'])) {
         header('Location: /login', true, 303);
         return;
+    } elseif ($caminho === '/conta' && $metodo === 'POST') {
+        $senha = is_string($_POST['senha'] ?? null) ? $_POST['senha'] : '';
+        if (($_POST['confirmar_exclusao'] ?? null) !== 'sim') {
+            http_response_code(422);
+            $mensagem = 'Confirme a exclusão para continuar.';
+        } elseif (!registrarTentativaPainel()) {
+            http_response_code(429);
+            header('Retry-After: 300');
+            $mensagem = 'Muitas tentativas. Aguarde alguns minutos e tente novamente.';
+        } elseif (!excluirConta((string) $_SESSION['usuario_id'], $senha)) {
+            http_response_code(403);
+            $mensagem = 'Não foi possível excluir a conta. Confira sua senha e tente novamente.';
+        } else {
+            encerrarSessaoConta();
+            header('Location: /login?conta=excluida', true, 303);
+            return;
+        }
     } elseif ($caminho === '/painel' && $papel !== 'administrador') {
         http_response_code(403);
         abrirPagina('Acesso restrito', $caminho);
@@ -162,14 +175,43 @@ abrirPagina(match (true) {
             <div>
                 <h1><?= $mostrarPainel ? $tituloPainel : 'Minha conta' ?></h1>
                 <?php if ($mostrarPainel && !$mostrarProdutos && !$mostrarMetricas): ?><p>Acompanhe as consultas ao feed e a última importação de cada produto.</p><?php endif; ?>
-                <?php if (!$mostrarPainel): ?><a href="/favoritos">Favoritos e alertas</a><?php endif; ?>
-                <?php if (!$mostrarPainel && $papel === 'administrador'): ?><a href="/painel">Painel administrativo</a><?php endif; ?>
             </div>
             <form action="/logout" method="post">
                 <input type="hidden" name="csrf" value="<?= $csrf ?>">
                 <button class="home-botao" type="submit">Sair</button>
             </form>
         </div>
+        <?php if ($caminho === '/conta' && $conta !== null): ?>
+            <section class="painel-claro">
+                <h2>Dados da conta</h2>
+                <dl>
+                    <dt>E-mail cadastrado</dt>
+                    <dd><?= htmlspecialchars($conta['EMAIL'], ENT_QUOTES, 'UTF-8') ?></dd>
+                    <dt>Data de cadastro</dt>
+                    <dd><?= (new DateTimeImmutable($conta['CRIADO_EM']))->format('d/m/Y') ?></dd>
+                </dl>
+                <?php if ($papel === 'administrador'): ?><p><a href="/painel">Abrir painel administrativo</a></p><?php endif; ?>
+            </section>
+            <section class="painel-claro">
+                <h2>Favoritos e alertas</h2>
+                <p>Favoritos e preços-alvo ficam salvos neste navegador. <a href="/favoritos">Ver favoritos</a></p>
+            </section>
+            <section class="painel-claro">
+                <h2>Privacidade</h2>
+                <p><a href="/privacidade">Consultar a política de privacidade</a></p>
+                <details<?= $metodo === 'POST' ? ' open' : '' ?>>
+                    <summary>Excluir conta</summary>
+                    <p>A exclusão remove os dados da conta do banco ativo e encerra o acesso. Para apagar também os favoritos locais, remova-os na tela de favoritos ou limpe os dados do site no navegador.</p>
+                    <form class="formulario-painel excluir-conta" action="/conta" method="post">
+                        <input type="hidden" name="csrf" value="<?= $csrf ?>">
+                        <label for="excluir-senha">Senha atual</label>
+                        <input id="excluir-senha" name="senha" type="password" autocomplete="current-password" maxlength="1024" required>
+                        <label><input type="checkbox" name="confirmar_exclusao" value="sim" required> Confirmo a exclusão definitiva da minha conta.</label>
+                        <button class="home-botao" type="submit">Excluir minha conta</button>
+                    </form>
+                </details>
+            </section>
+        <?php endif; ?>
         <?php if ($mostrarPainel): ?>
             <div class="painel-grade">
             <nav class="painel-secoes" aria-label="Seções do painel">
@@ -190,6 +232,9 @@ abrirPagina(match (true) {
         <?php abrirCartaoConta(); ?>
         <?php $criandoConta = $caminho === '/criar-conta'; ?>
         <h1><?= $criandoConta ? 'Criar conta' : 'Entrar' ?></h1>
+        <?php if ($caminho === '/login' && $metodo === 'GET' && ($_GET['conta'] ?? null) === 'excluida'): ?>
+            <p role="status">Sua conta foi excluída.</p>
+        <?php endif; ?>
         <form class="formulario-painel" action="<?= $criandoConta ? '/criar-conta' : '/login' ?>" method="post">
             <input type="hidden" name="csrf" value="<?= $csrf ?>">
             <label for="email">E-mail</label>
@@ -198,6 +243,7 @@ abrirPagina(match (true) {
             <input id="senha" name="senha" type="password" autocomplete="<?= $criandoConta ? 'new-password' : 'current-password' ?>" maxlength="1024" <?= $criandoConta ? 'minlength="8"' : '' ?> required>
             <button class="home-botao" type="submit"><?= $criandoConta ? 'Criar conta' : 'Entrar' ?></button>
         </form>
+        <?php if ($criandoConta): ?><p><a class="acao-secundaria" href="/privacidade">Política de privacidade</a></p><?php endif; ?>
         <nav class="conta-links" aria-label="Opções da conta">
             <?php if ($criandoConta): ?>
                 <a class="acao-secundaria" href="/login">Já tenho conta</a>

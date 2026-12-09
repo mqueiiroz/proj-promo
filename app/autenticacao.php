@@ -90,17 +90,51 @@ function autenticarConta(string $email, string $senha): ?array
         $usuario = $consulta->fetch();
     }
     $hash = $usuario === false ? HASH_LOGIN_INEXISTENTE : $usuario['SENHA_HASH'];
-    $limite = str_starts_with($hash, '$2') ? 72 : 1024;
-    $senhaValida = strlen($senha) <= $limite && !str_contains($senha, "\0") && password_verify($senha, $hash);
+    $senhaValida = senhaContaValida($senha, $hash);
     return $senhaValida && $usuario !== false ? $usuario : null;
 }
 
-function papelConta(string $id): ?string
+function senhaContaValida(string $senha, string $hash): bool
 {
-    $consulta = conectarBanco()->prepare('SELECT PAPEL FROM USUARIO WHERE ID = :id');
+    $limite = str_starts_with($hash, '$2') ? 72 : 1024;
+    return strlen($senha) <= $limite && !str_contains($senha, "\0") && password_verify($senha, $hash);
+}
+
+function dadosConta(string $id): ?array
+{
+    $banco = conectarBanco();
+    $data = $banco->getAttribute(PDO::ATTR_DRIVER_NAME) === 'oci'
+        ? "TO_CHAR(CRIADO_EM, 'YYYY-MM-DD') AS CRIADO_EM"
+        : 'CRIADO_EM';
+    $consulta = $banco->prepare("SELECT EMAIL, $data, PAPEL FROM USUARIO WHERE ID = :id");
     $consulta->execute(['id' => $id]);
-    $papel = $consulta->fetchColumn();
-    return is_string($papel) ? $papel : null;
+    $conta = $consulta->fetch();
+    return $conta === false ? null : $conta;
+}
+
+function excluirConta(string $id, string $senha): bool
+{
+    $banco = conectarBanco();
+    $consulta = $banco->prepare('SELECT SENHA_HASH FROM USUARIO WHERE ID = :id');
+    $consulta->execute(['id' => $id]);
+    $hash = $consulta->fetchColumn();
+    if (!is_string($hash) || !senhaContaValida($senha, $hash)) {
+        return false;
+    }
+    $exclusao = $banco->prepare('DELETE FROM USUARIO WHERE ID = :id AND SENHA_HASH = :hash');
+    $exclusao->execute(['id' => $id, 'hash' => $hash]);
+    return $exclusao->rowCount() === 1;
+}
+
+function encerrarSessaoConta(): void
+{
+    $_SESSION = [];
+    $cookie = session_get_cookie_params();
+    setcookie(session_name(), '', [
+        'expires' => time() - 3600, 'path' => $cookie['path'],
+        'secure' => $cookie['secure'], 'httponly' => true, 'samesite' => 'Strict',
+    ]);
+    session_destroy();
 }
 
 function iniciarContaAutenticada(string $id): void

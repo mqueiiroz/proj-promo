@@ -283,6 +283,40 @@ def test_cadastro_publico_nao_concede_acesso_administrativo(aplicacao):
     assert app.requisitar("/painel").status == 200
 
 
+def test_exclusao_da_propria_conta(aplicacao):
+    app = aplicacao
+    email = "excluir@example.com"
+    cadastro = app.requisitar("/criar-conta")
+    token = re.search(r'name="csrf" value="([0-9a-f]{64})"', cadastro.texto)[1]
+    assert app.requisitar("/criar-conta", {"csrf": token, "email": email, "senha": SENHA}).status == 303
+    primeira_sessao = app.cookie
+    conta = app.requisitar("/conta")
+    assert email in conta.texto and re.search(r"<dd>\d{2}/\d{2}/\d{4}</dd>", conta.texto)
+    assert "Abrir painel administrativo" not in conta.texto
+    assert "Exclusão da conta e cópias de segurança" in app.requisitar("/privacidade").texto
+    token = re.search(r'name="csrf" value="([0-9a-f]{64})"', conta.texto)[1]
+    assert app.requisitar("/conta", {"csrf": token, "senha": SENHA}).status == 422
+    assert app.requisitar("/conta", {"senha": SENHA, "confirmar_exclusao": "sim"}).status == 403
+    assert app.requisitar("/conta", {
+        "csrf": token, "senha": "senha-errada", "confirmar_exclusao": "sim",
+    }).status == 403
+    assert app.consultar("SELECT EMAIL FROM USUARIO") == [(email,)]
+
+    app.cookie = ""
+    login = app.requisitar("/login")
+    token_login = re.search(r'name="csrf" value="([0-9a-f]{64})"', login.texto)[1]
+    assert app.requisitar("/login", {"csrf": token_login, "email": email, "senha": SENHA}).status == 303
+    segunda_sessao = app.cookie
+    app.cookie = primeira_sessao
+    exclusao = app.requisitar("/conta", {"csrf": token, "senha": SENHA, "confirmar_exclusao": "sim"})
+    assert exclusao.status == 303 and exclusao.cabecalhos["Location"] == "/login?conta=excluida"
+    assert app.consultar("SELECT EMAIL FROM USUARIO") == []
+    assert "Sua conta foi excluída." in app.requisitar("/login?conta=excluida").texto
+    app.cookie = segunda_sessao
+    assert "Minha conta" not in app.requisitar("/").texto
+    assert app.requisitar("/conta").status == 303
+
+
 def test_ct01_ciclo_da_promocao(aplicacao, monkeypatch):
     app = aplicacao
     assert app.consultar("SELECT ID FROM PRODUTO") == []

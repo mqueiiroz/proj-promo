@@ -82,7 +82,13 @@ abrirPagina($titulos[$caminho], $caminho, $scripts, produtoMeta: $produtoMeta ??
     <h1>Política de privacidade</h1>
     <section class="painel-claro">
         <h2>Dados da conta</h2>
-        <p>O Radar Hardware armazena o e-mail e o hash da senha das contas administrativas para autenticar o acesso ao painel. O painel usa um cookie de sessão para manter esse acesso autenticado.</p>
+        <p>Para criar e manter sua conta, o Radar Hardware armazena o e-mail, o hash da senha, a data de cadastro e o papel da conta. Usamos esses dados para autenticar o acesso e aplicar as permissões da conta. O cadastro atual dispensa confirmação por e-mail.</p>
+        <p>O site usa um cookie de sessão para manter o login. Para limitar tentativas repetidas de autenticação, o site registra temporariamente um identificador calculado a partir do endereço IP da conexão.</p>
+    </section>
+    <section class="painel-claro">
+        <h2>Exclusão da conta e cópias de segurança</h2>
+        <p>Para excluir sua conta, abra <a href="/conta">Minha conta</a>, escolha <strong>Excluir conta</strong> e confirme com sua senha. A exclusão remove o cadastro do banco ativo e encerra o acesso à conta.</p>
+        <p>Cópias de segurança anteriores à exclusão podem conter o cadastro até que essas cópias sejam removidas. Os backups servem à recuperação do serviço. Favoritos e preços-alvo salvos no navegador podem ser removidos na tela de favoritos ou nas configurações do navegador.</p>
     </section>
     <section class="painel-claro">
         <h2>Preferências de alerta</h2>
