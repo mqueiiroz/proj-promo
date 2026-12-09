@@ -7,6 +7,14 @@
 }
 .painel-claro { border-radius: 12px; padding: clamp(16px, 2.5vw, 24px); }
 main > .painel-claro { margin-bottom: 24px; }
+.dados-conta {
+    display: grid;
+    row-gap: 4px;
+    margin: 16px 0 0;
+}
+.dados-conta dt { color: var(--texto-suave); font-size: .875rem; }
+.dados-conta dt:not(:first-child) { margin-top: 12px; }
+.dados-conta dd { margin: 0; overflow-wrap: anywhere; }
 .painel-claro h2 { font-size: 1.35rem; line-height: 1.25; }
 .painel-claro > p, .cartao-conta > p, .painel-topo p { color: var(--texto-suave); line-height: 1.55; }
 .painel-claro > p:last-child { margin-bottom: 0; }

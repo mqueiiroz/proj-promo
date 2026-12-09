@@ -184,7 +184,7 @@ abrirPagina(match (true) {
         <?php if ($caminho === '/conta' && $conta !== null): ?>
             <section class="painel-claro">
                 <h2>Dados da conta</h2>
-                <dl>
+                <dl class="dados-conta">
                     <dt>E-mail cadastrado</dt>
                     <dd><?= htmlspecialchars($conta['EMAIL'], ENT_QUOTES, 'UTF-8') ?></dd>
                     <dt>Data de cadastro</dt>
