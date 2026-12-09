@@ -3,6 +3,12 @@
 .env.*
 !.env.example
 
+# Cópias locais da coleta mantida no repositório privado
+/scraper/
+/requirements.txt
+/scripts/migrar_postgresql.py
+/scripts/preparar_agendamento.ps1
+
 # Ambiente virtual Python
 .venv/
 

@@ -22,7 +22,7 @@ O Radar Hardware está em desenvolvimento. Confira o que já está disponível e
 
 ## 💻 Pré-requisitos
 
-- Git e Python para baixar o projeto e instalar as dependências da coleta.
+- Git para baixar o projeto.
 - PHP com `PDO_OCI` para Oracle XE ou `pdo_pgsql` para PostgreSQL.
 - Node.js, `php-cgi` e PHP com `PDO_SQLITE` e Argon2id para executar a suíte completa de testes.
 
@@ -30,23 +30,9 @@ O ambiente local foi validado no Windows. A publicação na Render usa Docker co
 
 ## 🚀 Instalando o Radar Hardware
 
-**Linux e macOS**
-
 ```bash
 git clone https://github.com/mqueiiroz/proj-promo.git
 cd proj-promo
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install -r requirements.txt
-```
-
-**Windows**
-
-```powershell
-git clone https://github.com/mqueiiroz/proj-promo.git
-cd proj-promo
-python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
 Em um banco vazio, aplique o esquema correspondente. Para uma base antiga, confira se a visão de ofertas precisa da migração. [Oracle](docs/01_criar_tabelas.sql) · [PostgreSQL](docs/03_criar_tabelas_postgresql.sql) · [Migração da visão](docs/04_atualizar_view_promocoes.sql)
@@ -63,7 +49,11 @@ php -S 127.0.0.1:8080 -t web app/roteador.php
 
 Abra **Ofertas** para buscar produtos e selecione o título de um card para ver o histórico. Em **Favoritos**, você encontra os produtos e preços-alvo salvos no navegador. [Abrir o site local](http://127.0.0.1:8080)
 
-Para conferir o feed da Awin sem gravar dados, defina `AWIN_FEED_URL` no ambiente do processo e execute `python -m scraper.awin --sem-gravar` no ambiente virtual. Para administrar o site, consulte o [guia do painel](docs/GUIA-DO-PAINEL.md).
+Para administrar o site, consulte o [guia do painel](docs/GUIA-DO-PAINEL.md).
+
+## Coleta e testes de integração
+
+O coletor e suas dependências ficam no repositório privado `mqueiiroz/proj-promo-private`, usado pelo Cron Job da Render. Para executar os testes Python deste repositório, instale as dependências do `requirements.txt` do repositório privado, inclua a raiz desse checkout em `PYTHONPATH` e execute `python -m pytest` a partir da raiz do checkout público. Os testes de frontend podem ser executados com `node --test tests/frontend.test.cjs`.
 
 ## 📫 Contribuindo para o Radar Hardware
 
