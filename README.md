@@ -94,6 +94,6 @@ Para participar, siga as [instruções de contribuição](#-contribuindo-para-o-
 
 ## 📝 Licença
 
-Este repositório ainda não possui um arquivo de licença para o projeto. As licenças de terceiros acompanham a [fonte Inter](web/fonts/Inter-LICENSE.txt) e o [Chart.js](web/vendor/chart.LICENSE.md).
+Copyright © 2026 Matheus (@mqueiiroz). Todos os direitos reservados. Consulte o arquivo [LICENSE](LICENSE) para os termos do código original do Radar Hardware. As licenças de terceiros acompanham a [fonte Inter](web/fonts/Inter-LICENSE.txt) e o [Chart.js](web/vendor/chart.LICENSE.md).
 
 Estrutura baseada no [modelo de Iuri Silva](https://github.com/iuricode/readme-template/blob/main/repositorio/exemplo-01.md).
