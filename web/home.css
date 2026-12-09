@@ -20,7 +20,6 @@
     --margem-layout: clamp(16px, 3.33vw, 48px);
     --espaco-grade: clamp(12px, 1.4vw, 24px);
     --largura-card: 16rem;
-    --fonte-valor: ui-monospace, "Cascadia Mono", Consolas, monospace;
     color-scheme: dark;
     background: var(--fundo);
     color: var(--texto);
@@ -149,7 +148,7 @@
 .destaque-oferta .home-destaque-preco { font-size: clamp(1.5rem, 3vw, 2.1rem); font-weight: 750; margin: 12px 0; }
 .home-destaque-acoes { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 12px; }
 .radar .home-destaque-loja { background: transparent; color: var(--texto-suave); padding: 0; }
-.radar :is(.preco, .home-destaque-preco, .valor-resumo) { font-family: var(--fonte-valor); color: var(--acento); }
+.radar :is(.preco, .home-destaque-preco, .valor-resumo) { font-variant-numeric: tabular-nums; color: var(--acento); }
 .acoes, .categorias-rapidas { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .categorias-rapidas { margin-bottom: 20px; }
 .categorias-inicio h2 { margin-bottom: 12px; font-size: 1.5rem; }

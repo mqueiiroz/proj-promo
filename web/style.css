@@ -8,6 +8,7 @@
 :root { color-scheme: dark; font-family: Inter, system-ui, sans-serif; background: #0b1120; color: #f8fafc; }
 * { box-sizing: border-box; }
 body { margin: 0; }
+button, input, select, textarea { font-family: inherit; }
 h1 { font-size: clamp(2rem, 5vw, 3rem); line-height: 1.1; margin: 16px 0; }
 .mensagem { padding: 24px; }
 .mensagem p { color: #adbacc; line-height: 1.6; }
