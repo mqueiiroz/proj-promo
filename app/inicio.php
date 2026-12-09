@@ -2,8 +2,27 @@
 declare(strict_types=1);
 
 require __DIR__ . '/layout.php';
+require __DIR__ . '/autenticacao.php';
 
-abrirPagina('Ofertas de hardware', '/', ['/app.js', '/favoritos.js', '/explorar.js', '/metricas.js']);
+header('Vary: Cookie', false);
+$autenticado = false;
+if (isset($_COOKIE[COOKIE_CONTA])) {
+    header('Cache-Control: private, no-store');
+    try {
+        iniciarSessaoPainel();
+        $autenticado = isset($_SESSION['usuario_id']);
+        if ($autenticado) {
+            $_SESSION['ultima_atividade'] = time();
+        }
+    } catch (RuntimeException) {
+        // Mantém o catálogo acessível se o armazenamento de sessão estiver indisponível.
+    } finally {
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            session_write_close();
+        }
+    }
+}
+abrirPagina('Ofertas de hardware', '/', ['/app.js', '/favoritos.js', '/explorar.js', '/metricas.js'], $autenticado);
 ?>
     <div class="radar-status" aria-live="polite">
         <div class="resumo"><strong class="indicador-radar">Radar de ofertas</strong><span id="radar-total"></span></div>

@@ -252,12 +252,10 @@ def test_cadastro_publico_nao_concede_acesso_administrativo(aplicacao):
     conta = {"email": "visitante@example.com", "senha": SENHA, "papel": "administrador"}
     assert app.requisitar("/criar-conta", conta).status == 403
     resposta = app.requisitar("/criar-conta", {**conta, "csrf": token})
-    assert resposta.status == 303 and resposta.cabecalhos["Location"] == "/login"
-
-    login = app.requisitar("/login")
-    token = re.search(r'name="csrf" value="([0-9a-f]{64})"', login.texto)[1]
-    resposta = app.requisitar("/login", {**conta, "csrf": token})
-    assert resposta.status == 303 and resposta.cabecalhos["Location"] == "/conta"
+    assert resposta.status == 303 and resposta.cabecalhos["Location"] == "/"
+    inicio = app.requisitar("/")
+    assert "Minha conta" in inicio.texto
+    assert inicio.cabecalhos["Cache-Control"] == "private, no-store"
     assert "Minha conta" in app.requisitar("/conta").texto
     assert app.requisitar("/favoritos").status == 200
     for caminho in ("/painel", "/painel?secao=produtos", "/painel?secao=metricas"):

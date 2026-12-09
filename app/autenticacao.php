@@ -2,12 +2,13 @@
 declare(strict_types=1);
 
 const HASH_LOGIN_INEXISTENTE = '$argon2id$v=19$m=65536,t=4,p=1$ZWU1R2o5VFN3VGpoUmpqaQ$sqbx5LPeKspj+3kXBmZYFWRHTytSgrxwkeVxviKTOSg';
+const COOKIE_CONTA = 'promo_painel';
 
 function iniciarSessaoPainel(): void
 {
     ini_set('session.use_strict_mode', '1');
     ini_set('session.use_only_cookies', '1');
-    session_name('promo_painel');
+    session_name(COOKIE_CONTA);
     session_cache_limiter('');
     session_set_cookie_params([
         'lifetime' => 0,
@@ -102,18 +103,33 @@ function papelConta(string $id): ?string
     return is_string($papel) ? $papel : null;
 }
 
-function criarContaVisitante(string $email, string $senha): bool
+function iniciarContaAutenticada(string $id): void
 {
-    $consulta = conectarBanco()->prepare(
+    if (!session_regenerate_id(true)) {
+        throw new RuntimeException('Sessão indisponível.');
+    }
+    $_SESSION = ['usuario_id' => $id, 'ultima_atividade' => time()];
+}
+
+function criarContaVisitante(string $email, string $senha): ?string
+{
+    $banco = conectarBanco();
+    $consulta = $banco->prepare(
         "INSERT INTO USUARIO (EMAIL, SENHA_HASH, PAPEL) VALUES (:email, :hash, 'visitante')"
     );
     try {
         $consulta->execute(['email' => $email, 'hash' => password_hash($senha, PASSWORD_ARGON2ID)]);
-        return true;
     } catch (PDOException $erro) {
         if ($erro->getCode() === '23505' || (int) ($erro->errorInfo[1] ?? 0) === 1) {
-            return false;
+            return null;
         }
         throw $erro;
     }
+    $consulta = $banco->prepare('SELECT ID FROM USUARIO WHERE EMAIL = :email');
+    $consulta->execute(['email' => $email]);
+    $id = $consulta->fetchColumn();
+    if ($id === false) {
+        throw new RuntimeException('Conta indisponível.');
+    }
+    return (string) $id;
 }

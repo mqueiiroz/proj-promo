@@ -71,12 +71,12 @@ try {
                 || preg_match('/\A.{8,}\z/us', $senha) !== 1) {
                 http_response_code(422);
                 $mensagem = 'Informe um e-mail válido e uma senha de pelo menos 8 caracteres.';
-            } elseif (!criarContaVisitante($email, $senha)) {
+            } elseif (($novoUsuario = criarContaVisitante($email, $senha)) === null) {
                 http_response_code(409);
                 $mensagem = 'Não foi possível criar a conta com esse e-mail. Se já tiver uma conta, entre.';
             } else {
-                $_SESSION['cadastro_concluido'] = true;
-                header('Location: /login', true, 303);
+                iniciarContaAutenticada($novoUsuario);
+                header('Location: /', true, 303);
                 return;
             }
         }
@@ -91,11 +91,8 @@ try {
                 $senha = $_POST['senha'] ?? '';
                 $usuario = autenticarConta(is_string($email) ? strtolower(trim($email)) : '', is_string($senha) ? $senha : '');
                 if ($usuario !== null) {
-                    if (!session_regenerate_id(true)) {
-                        throw new RuntimeException('Sessão indisponível.');
-                    }
                     $papel = $usuario['PAPEL'];
-                    $_SESSION = ['usuario_id' => (string) $usuario['ID'], 'ultima_atividade' => time()];
+                    iniciarContaAutenticada((string) $usuario['ID']);
                 } else {
                     http_response_code(401);
                     $mensagem = 'E-mail ou senha inválidos.';
@@ -112,10 +109,6 @@ try {
         $_SESSION['ultima_atividade'] = time();
     }
     $csrf = tokenPainel();
-    $cadastroConcluido = $caminho === '/login' && $metodo === 'GET' && !empty($_SESSION['cadastro_concluido']);
-    if ($cadastroConcluido) {
-        unset($_SESSION['cadastro_concluido']);
-    }
 } catch (Throwable $erro) {
     http_response_code(503);
     echo 'O painel está temporariamente indisponível.';
@@ -164,7 +157,6 @@ abrirPagina(match (true) {
     <?php if ($mensagem !== ''): ?>
         <p role="alert"><?= htmlspecialchars($mensagem, ENT_QUOTES, 'UTF-8') ?></p>
     <?php endif; ?>
-    <?php if ($cadastroConcluido): ?><p role="status">Conta criada. Entre com seu e-mail e senha.</p><?php endif; ?>
     <?php if ($autenticado): ?>
         <div class="painel-topo">
             <div>
