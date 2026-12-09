@@ -100,7 +100,7 @@ try {
             }
         }
         if (isset($_SESSION['usuario_id'])) {
-            header('Location: ' . ($papel === 'administrador' ? '/painel' : '/conta'), true, 303);
+            header('Location: ' . ($papel === 'administrador' ? '/painel' : '/'), true, 303);
             return;
         }
     }

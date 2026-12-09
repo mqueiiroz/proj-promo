@@ -268,6 +268,16 @@ def test_cadastro_publico_nao_concede_acesso_administrativo(aplicacao):
     token = re.search(r'name="csrf" value="([0-9a-f]{64})"', pagina.texto)[1]
     assert app.requisitar("/logout", {"csrf": token}).status == 303
     assert app.requisitar("/painel").status == 303
+
+    login = app.requisitar("/login")
+    token = re.search(r'name="csrf" value="([0-9a-f]{64})"', login.texto)[1]
+    resposta = app.requisitar("/login", {**conta, "csrf": token})
+    assert resposta.status == 303 and resposta.cabecalhos["Location"] == "/"
+    assert "Minha conta" in app.requisitar("/").texto
+    pagina = app.requisitar("/conta")
+    token = re.search(r'name="csrf" value="([0-9a-f]{64})"', pagina.texto)[1]
+    assert app.requisitar("/logout", {"csrf": token}).status == 303
+
     entrar_no_painel(app)
     assert app.requisitar("/conta").status == 200
     assert app.requisitar("/painel").status == 200
