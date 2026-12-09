@@ -57,7 +57,7 @@ try {
         return;
     } elseif ($caminho === '/criar-conta') {
         if ($papel !== null) {
-            header('Location: /conta', true, 303);
+            header('Location: /', true, 303);
             return;
         }
         if ($metodo === 'POST') {

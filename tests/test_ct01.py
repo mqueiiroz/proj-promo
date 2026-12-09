@@ -255,7 +255,10 @@ def test_cadastro_publico_nao_concede_acesso_administrativo(aplicacao):
     assert resposta.status == 303 and resposta.cabecalhos["Location"] == "/"
     inicio = app.requisitar("/")
     assert "Minha conta" in inicio.texto
+    assert "Seu próximo upgrade <em>começa com o preço certo.</em>" in inicio.texto
     assert inicio.cabecalhos["Cache-Control"] == "private, no-store"
+    cadastro_logado = app.requisitar("/criar-conta")
+    assert cadastro_logado.status == 303 and cadastro_logado.cabecalhos["Location"] == "/"
     assert "Minha conta" in app.requisitar("/conta").texto
     assert app.requisitar("/favoritos").status == 200
     for caminho in ("/painel", "/painel?secao=produtos", "/painel?secao=metricas"):
