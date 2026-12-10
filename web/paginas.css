@@ -25,6 +25,12 @@ main > .painel-claro { margin-bottom: 24px; }
     font-weight: 700;
     text-align: left;
 }
+.home .acao-secundaria {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--alvo-toque);
+    min-width: var(--alvo-toque);
+}
 .home .acao-secundaria:hover { text-decoration: underline; }
 .conta-grade { display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; gap: 20px; max-width: 1000px; margin: 16px auto; }
 .cartao-conta { border-radius: var(--raio-painel); padding: clamp(20px, 4vw, 48px); }

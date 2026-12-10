@@ -78,7 +78,7 @@ function abrirCartaoConta(): void
     ?>
 <div class="conta-grade">
     <aside class="painel-claro conta-marca">
-        <img src="/radar.svg" width="72" height="72" alt="">
+        <img src="/radar.svg" width="72" height="72" alt="" loading="lazy" decoding="async">
         <p class="rotulo">Radar Hardware</p>
         <p class="conta-chamada">Compre no momento certo.</p>
     </aside>

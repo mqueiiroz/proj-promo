@@ -259,6 +259,8 @@ test('exibe a foto da KaBuM e volta ao ícone quando a imagem falha ou vem de ou
     const foto = moldura.querySelector('img');
     assert.equal(foto.src, url);
     assert.equal(foto.loading, 'lazy');
+    assert.equal(foto.decoding, 'async');
+    assert.equal(foto.alt, '');
     assert.equal(outraOferta.querySelector('.foto-produto').children.length, 0);
     foto.error();
     assert.equal(moldura.children.length, 0);

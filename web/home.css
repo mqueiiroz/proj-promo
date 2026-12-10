@@ -85,7 +85,7 @@
     border-radius: var(--raio-painel);
 }
 .home-rodape nav { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0 16px; margin-inline-start: auto; }
-.radar .home-rodape a { display: inline-flex; align-items: center; min-height: var(--alvo-toque); background: transparent; color: inherit; padding: 0; font-weight: 400; }
+.radar .home-rodape a { display: inline-flex; align-items: center; min-height: var(--alvo-toque); min-width: var(--alvo-toque); background: transparent; color: inherit; padding: 0; font-weight: 400; }
 .radar .home-rodape a:hover { text-decoration: underline; }
 .home-ofertas-topo { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px 24px; margin-bottom: 20px; }
 .radar .filtros input { flex: 1 1 100%; min-width: 0; }
@@ -146,7 +146,7 @@
 .categorias-rapidas { margin-bottom: 20px; }
 .categorias-inicio h2 { margin-bottom: 12px; font-size: var(--titulo-secao); }
 .radar .home-ofertas-topo h2, #movimentacoes h2 { font-size: var(--titulo-secao); }
-.radar .link-ver-todas { background: transparent; padding: 0; }
+.radar .link-ver-todas { display: inline-flex; align-items: center; min-height: var(--alvo-toque); background: transparent; padding: 0; }
 .inicio .filtros { width: 100%; }
 .radar .filtros :is(input, select) {
     background: var(--superficie);
@@ -179,6 +179,16 @@
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 3;
     overflow: hidden;
+}
+.inicio .produto h2 .link-detalhes:focus-visible {
+    -webkit-line-clamp: unset;
+    overflow: visible;
+}
+@media (pointer: coarse) {
+    .radar .produto h2 .link-detalhes {
+        display: block;
+        min-height: var(--alvo-toque);
+    }
 }
 .radar .produto .categoria { margin: 0; text-transform: none; font-weight: 400; }
 .radar .produto .desconto { margin: 0; color: var(--acento); font-size: var(--texto-auxiliar); }
