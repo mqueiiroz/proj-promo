@@ -33,6 +33,9 @@ main > .painel-claro { margin-bottom: 24px; }
 .cartao-conta h1 { margin: 0 0 30px; }
 .formulario-painel { display: grid; gap: 8px; margin-top: 30px; }
 .excluir-conta { max-width: 28rem; }
+.privacidade-conta summary { min-height: var(--alvo-toque); padding-block: 10px; cursor: pointer; }
+.confirmar-exclusao { display: flex; align-items: center; gap: 8px; min-height: var(--alvo-toque); cursor: pointer; }
+.radar .confirmar-exclusao input { min-height: auto; flex: none; }
 .cartao-conta label { font-weight: 700; font-size: var(--texto-auxiliar); }
 .cartao-conta input, .excluir-conta input[type="password"], .explorar-filtros :is(input, select), .favorito-form input, .catalogo-topo select {
     background: var(--fundo);

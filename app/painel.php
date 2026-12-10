@@ -199,14 +199,14 @@ abrirPagina(match (true) {
             <section class="painel-claro">
                 <h2>Privacidade</h2>
                 <p><a href="/privacidade">Consultar a política de privacidade</a></p>
-                <details<?= $metodo === 'POST' ? ' open' : '' ?>>
+                <details class="privacidade-conta"<?= $metodo === 'POST' ? ' open' : '' ?>>
                     <summary>Excluir conta</summary>
                     <p>A exclusão remove os dados da conta do banco ativo e encerra o acesso. Para apagar também os favoritos locais, remova-os na tela de favoritos ou limpe os dados do site no navegador.</p>
                     <form class="formulario-painel excluir-conta" action="/conta" method="post">
                         <input type="hidden" name="csrf" value="<?= $csrf ?>">
                         <label for="excluir-senha">Senha atual</label>
                         <input id="excluir-senha" name="senha" type="password" autocomplete="current-password" maxlength="1024" required>
-                        <label><input type="checkbox" name="confirmar_exclusao" value="sim" required> Confirmo a exclusão definitiva da minha conta.</label>
+                        <label class="confirmar-exclusao"><input type="checkbox" name="confirmar_exclusao" value="sim" required> Confirmo a exclusão definitiva da minha conta.</label>
                         <button class="home-botao" type="submit">Excluir minha conta</button>
                     </form>
                 </details>
