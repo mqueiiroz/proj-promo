@@ -2,27 +2,54 @@
     font-family: Inter;
     src: url("/fonts/InterVariable.woff2") format("woff2");
     font-style: normal;
-    font-weight: 100 900;
+    font-weight: 400 700;
     font-display: swap;
 }
-:root { color-scheme: dark; font-family: Inter, system-ui, sans-serif; background: #0b1120; color: #f8fafc; }
+:root {
+    color-scheme: dark;
+    font-family: Inter, system-ui, sans-serif;
+    --fundo: #0b1120;
+    --superficie: #151e2e;
+    --borda: #263244;
+    --borda-controle: #64748b;
+    --texto: #f8fafc;
+    --texto-suave: #94a3b8;
+    --acento: #22c55e;
+    --acento-hover: #16a34a;
+    --perigo: #f87171;
+    --sobre-acento: #07150e;
+    --foco: var(--acento);
+    --foto-fundo: #fff;
+    --link-secundario: #8ae2c0;
+    --link-secundario-hover: #b1f2d8;
+    --sobre-link-secundario: #10231c;
+    --texto-auxiliar: .875rem;
+    --texto-corpo: 1rem;
+    --titulo-card: 1.125rem;
+    --titulo-secao: clamp(1.5rem, 3vw, 2rem);
+    --titulo-pagina: clamp(2rem, 5vw, 3rem);
+    --texto-preco: clamp(1.25rem, 2.5vw, 1.75rem);
+    font-size: var(--texto-corpo);
+    background: var(--fundo);
+    color: var(--texto);
+}
 * { box-sizing: border-box; }
 body { margin: 0; }
 button, input, select, textarea { font-family: inherit; }
-h1 { font-size: clamp(2rem, 5vw, 3rem); line-height: 1.1; margin: 16px 0; }
+h1 { font-size: var(--titulo-pagina); line-height: 1.1; margin: 16px 0; }
 .mensagem { padding: 24px; }
-.mensagem p { color: #adbacc; line-height: 1.6; }
+.mensagem p { color: var(--texto-suave); line-height: 1.6; }
 .filtros { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .produtos { display: grid; }
-.categoria { color: #adbacc; font-size: .875rem; margin: 0 0 12px; }
-h2 { font-size: 1.1rem; line-height: 1.5; margin: 0; overflow-wrap: anywhere; }
-.preco { font-size: 1.8rem; font-weight: 750; margin: 24px 0 4px; }
-.estoque { color: #c3cbd8; font-size: .875rem; margin: 8px 0 24px; }
-.comparacao { color: #adbacc; margin: 0 0 20px; }
-.data-atualizacao, .aviso-preco { font-size: .875rem; }
-.desconto { color: #88e0bd; font-weight: 700; margin-inline-start: 12px; }
-a { display: inline-block; background: #8ae2c0; color: #10231c; padding: 12px 20px; border-radius: 8px; text-decoration: none; font-weight: 700; }
-a:hover { background: #b1f2d8; }
+.categoria { color: var(--texto-suave); font-size: var(--texto-auxiliar); margin: 0 0 12px; }
+h2 { font-size: var(--titulo-card); line-height: 1.5; margin: 0; overflow-wrap: anywhere; }
+.preco { font-size: var(--texto-preco); font-weight: 700; margin: 24px 0 4px; }
+.estoque { color: var(--texto-suave); font-size: var(--texto-auxiliar); margin: 8px 0 24px; }
+.comparacao { color: var(--texto-suave); margin: 0 0 20px; }
+.data-atualizacao, .aviso-preco { font-size: var(--texto-auxiliar); }
+.desconto { color: var(--link-secundario); font-weight: 700; margin-inline-start: 12px; }
+a { display: inline-block; background: var(--link-secundario); color: var(--sobre-link-secundario); padding: 12px 20px; border-radius: 8px; text-decoration: none; font-weight: 700; }
+a:hover { background: var(--link-secundario-hover); }
 .detalhes { margin: 24px 0; }
 .historico { margin-top: 24px; }
 .grafico { position: relative; margin: 16px 0; }
@@ -34,8 +61,8 @@ main button { font: inherit; font-weight: 700; border: 0; border-radius: 8px; cu
 .lista-lojas li > p:last-child { margin-bottom: 0; }
 .tabela-eventos { overflow-x: auto; margin-top: 12px; }
 .tabela-eventos table { width: 100%; border-collapse: collapse; }
-.tabela-eventos th, .tabela-eventos td { padding: 10px 12px; border-bottom: 1px solid #344155; text-align: left; }
+.tabela-eventos th, .tabela-eventos td { padding: 10px 12px; border-bottom: 1px solid var(--borda); text-align: left; }
 .tabela-eventos td:first-child { white-space: nowrap; }
 .historico table { width: 100%; margin-top: 12px; border-collapse: collapse; }
-.historico th, .historico td { padding: 8px; border-bottom: 1px solid #344155; text-align: left; }
+.historico th, .historico td { padding: 8px; border-bottom: 1px solid var(--borda); text-align: left; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
