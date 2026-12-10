@@ -1,4 +1,4 @@
-<p id="estado-produto" role="status">Carregando produto…</p>
+<div id="estado-produto" class="mensagem" role="status">Carregando produto…</div>
 <?php if ($caminho === '/comparacao'): ?>
     <div class="cabecalho-pagina">
         <p class="rotulo">Comparador</p>

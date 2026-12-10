@@ -10,6 +10,36 @@ function elemento(tag, classe, texto) {
     return node;
 }
 
+function criarSkeletonOferta() {
+    const skeleton = elemento("div", "skeleton-oferta", "");
+    skeleton.setAttribute("aria-hidden", "true");
+    return skeleton;
+}
+
+function exibirEstadoComponente(estado, tipo, titulo, descricao = "", acao = null) {
+    estado.hidden = false;
+    estado.tabIndex = -1;
+    estado.setAttribute("data-estado", tipo);
+    estado.setAttribute("role", tipo === "erro" ? "alert" : "status");
+    estado.replaceChildren(elemento("p", "estado-titulo", titulo));
+    if (descricao) estado.append(elemento("p", "", descricao));
+    if (tipo === "carregando") estado.append(criarSkeletonOferta());
+    if (acao) estado.append(acao);
+}
+
+function botaoTentarNovamente(tentar) {
+    const botao = elemento("button", "botao-secundario", "Tentar novamente");
+    botao.type = "button";
+    botao.addEventListener("click", tentar);
+    return botao;
+}
+
+function linkExplorarOfertas() {
+    const link = elemento("a", "botao-secundario", "Explorar ofertas");
+    link.href = "/explorar";
+    return link;
+}
+
 function criarDataAtualizacao(produto) {
     const data = formatoDataAtualizacao.exec(produto.visto_em);
     if (!data) return elemento("p", "data-atualizacao", "Data de atualização indisponível");

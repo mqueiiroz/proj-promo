@@ -132,12 +132,6 @@ function renderizarDestaque(produto) {
     destaque.append(conteudo);
 }
 
-function criarSkeletonOferta() {
-    const skeleton = elemento("div", "skeleton-oferta", "");
-    skeleton.setAttribute("aria-hidden", "true");
-    return skeleton;
-}
-
 async function carregarProdutos(categoria = "") {
     if (requisicaoAtual && categoriaEmCarga === categoria) return;
     requisicaoAtual?.abort();
@@ -146,10 +140,7 @@ async function carregarProdutos(categoria = "") {
     categoriaEmCarga = categoria;
     gradeOfertas.replaceChildren();
     gradeOfertas.setAttribute("aria-busy", "true");
-    estadoOfertas.hidden = false;
-    estadoOfertas.setAttribute("role", "status");
-    estadoOfertas.replaceChildren(elemento("h2", "", "Carregando ofertas…"));
-    estadoOfertas.append(criarSkeletonOferta());
+    exibirEstadoComponente(estadoOfertas, "carregando", "Carregando ofertas…");
     if (destaque?.hasChildNodes?.() === false) {
         destaque.hidden = false;
         destaque.setAttribute("aria-busy", "true");
@@ -168,11 +159,10 @@ async function carregarProdutos(categoria = "") {
         renderizarDestaque(dados.produtos[0]);
         atualizarExploracao(dados.produtos);
         if (dados.produtos.length === 0) {
-            estadoOfertas.replaceChildren(
-                elemento("h2", "", "Nenhuma oferta disponível"),
-                elemento("p", "", categoria
+            exibirEstadoComponente(estadoOfertas, "vazio", "Nenhuma oferta disponível",
+                categoria
                     ? "Selecione outra categoria para conferir mais ofertas."
-                    : "As ofertas aparecerão após a coleta identificar produtos com desconto.")
+                    : "As ofertas aparecerão após a coleta identificar produtos com desconto."
             );
         } else {
             estadoOfertas.hidden = true;
@@ -181,20 +171,13 @@ async function carregarProdutos(categoria = "") {
         if (requisicao.signal.aborted) return;
         renderizarDestaque();
         atualizarExploracao([]);
-        estadoOfertas.setAttribute("role", "alert");
-        estadoOfertas.replaceChildren(
-            elemento("h2", "", "Não foi possível carregar os produtos"),
-            elemento("p", "", "Tente novamente mais tarde.")
-        );
-        const tentar = elemento("button", "botao-secundario", "Tentar novamente");
-        tentar.type = "button";
-        tentar.addEventListener("click", async () => {
+        const tentar = botaoTentarNovamente(async () => {
             await carregarProdutos(categoria);
             const destino = estadoOfertas.hidden ? gradeOfertas.querySelector(".link-detalhes") : estadoOfertas;
             destino?.focus?.();
         });
-        estadoOfertas.tabIndex = -1;
-        estadoOfertas.append(tentar);
+        exibirEstadoComponente(estadoOfertas, "erro", "Não foi possível carregar os produtos",
+            "Verifique sua conexão e tente novamente.", tentar);
     } finally {
         if (requisicaoAtual === requisicao) {
             requisicaoAtual = undefined;

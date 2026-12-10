@@ -62,7 +62,7 @@ abrirPagina($titulos[$caminho], $caminho, $scripts, produtoMeta: $produtoMeta ??
 <?php elseif ($caminho === '/favoritos'): ?>
     <h1>Favoritos e alertas</h1>
     <p class="aviso-preco">O preço pode ter mudado na loja.</p>
-    <p id="estado-favoritos" class="mensagem" role="status">Carregando favoritos…</p>
+    <div id="estado-favoritos" class="mensagem" role="status">Carregando favoritos…</div>
     <div id="favoritos-lista"></div>
 <?php elseif ($caminho === '/sobre'): ?>
     <h1>Como funciona</h1>

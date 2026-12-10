@@ -57,29 +57,49 @@ function criarControleFavorito(id, compacto = false) {
 
 async function carregarFavoritos(lista) {
     const estado = document.getElementById("estado-favoritos");
+    exibirEstadoComponente(estado, "carregando", "Carregando favoritos…");
+    lista.replaceChildren();
+    const tentar = botaoTentarNovamente(async () => {
+        await carregarFavoritos(lista);
+        const destino = estado.hidden ? document.querySelector("main") : estado;
+        destino?.focus();
+    });
     try {
         const favoritos = Object.entries(lerFavoritos());
         if (!favoritos.length) {
-            estado.textContent = "Nenhum favorito salvo. Abra os detalhes de uma oferta para salvar o produto.";
+            exibirEstadoComponente(estado, "vazio", "Nenhum favorito salvo",
+                "Abra os detalhes de uma oferta para salvar o produto.", linkExplorarOfertas());
             return;
         }
+        let houveFalha = false;
         const linhas = await Promise.all(favoritos.map(async ([id, alvo]) => {
-            let produto;
+            let produto = null;
             try {
                 const resposta = await fetch(`/api/produto.php?id=${id}`, {
                     signal: AbortSignal.timeout(15000),
                 });
-                if (!resposta.ok) throw new Error("Oferta indisponível.");
-                produto = { ...(await resposta.json()).produto, id };
+                if (resposta.ok) {
+                    const dados = await resposta.json();
+                    if (typeof dados.produto?.nome !== "string") throw new Error("Oferta inválida.");
+                    produto = { ...dados.produto, id };
+                } else if (resposta.status !== 404) {
+                    throw new Error("Oferta indisponível.");
+                }
             } catch {
-                produto = null;
+                houveFalha = true;
             }
             return criarLinhaFavorito(id, alvo, produto);
         }));
         lista.replaceChildren(...linhas);
-        estado.hidden = true;
+        if (houveFalha) {
+            exibirEstadoComponente(estado, "erro", "Algumas ofertas favoritas não puderam ser atualizadas",
+                "Seus favoritos continuam salvos neste navegador.", tentar);
+        } else {
+            estado.hidden = true;
+        }
     } catch {
-        estado.textContent = "Não foi possível acessar os favoritos neste navegador.";
+        exibirEstadoComponente(estado, "erro", "Não foi possível acessar os favoritos neste navegador",
+            "", tentar);
     }
 }
 
@@ -139,7 +159,12 @@ function criarLinhaFavorito(id, alvo, produto) {
             alterarFavorito(id, undefined);
             const lista = linha.parentElement;
             linha.remove();
-            if (!lista.children.length) carregarFavoritos(lista);
+            if (!lista.children.length) {
+                carregarFavoritos(lista);
+                document.getElementById("estado-favoritos").focus();
+            } else {
+                lista.querySelector("button")?.focus();
+            }
         } catch {
             estado.textContent = "Não foi possível remover o favorito.";
         }

@@ -227,6 +227,9 @@
     background: var(--borda);
     animation: espera-oferta 1.5s ease-in-out infinite alternate;
 }
+.radar .mensagem .estado-titulo { color: var(--texto); font-weight: 700; margin: 0; }
+.radar .mensagem[data-estado="erro"] .estado-titulo { color: var(--perigo); }
+.radar .mensagem .botao-secundario { margin-top: 12px; }
 .radar :is(.mini-historico, #grafico) { animation: revelar-grafico 600ms ease-out both; }
 .destaque-oferta .mini-historico { height: 58px; }
 

@@ -295,13 +295,14 @@ test('o destaque usa a primeira oferta da API com os links reais de detalhes e l
     assert.equal(produtos.children.length, 2);
 });
 
-async function executarDetalhe(historico, falhaChart = false, ofertas = []) {
+async function executarDetalhe(historico, falhaChart = false, ofertas = [], falharPrimeiraConsulta = false) {
     const ids = [
         'estado-produto', 'detalhes', 'historico', 'estado-historico',
         'precos-registrados', 'registros', 'grafico', 'grafico-precos', 'preco-alvo',
         'estatisticas-historico', 'menor-preco', 'variacao-preco',
     ];
     const elementos = Object.fromEntries(ids.map(id => [id, { ...node(), hidden: id !== 'estado-produto' }]));
+    const principal = node('main');
     const graficos = [];
     const scripts = [];
     const cabecalho = node('head');
@@ -321,12 +322,17 @@ async function executarDetalhe(historico, falhaChart = false, ofertas = []) {
         document: {
             head: cabecalho,
             addEventListener() {},
+            querySelector: seletor => seletor === 'main' ? principal : null,
             getElementById: id => elementos[id],
             createElement: node,
             createDocumentFragment: () => node(),
         },
         fetch: async url => {
             assert.equal(url, '/api/produto.php?id=42&comparar=1');
+            if (falharPrimeiraConsulta) {
+                falharPrimeiraConsulta = false;
+                return { ok: false, status: 503 };
+            }
             return { ok: true, json: async () => ({
                 produto: {
                     nome: 'GPU de teste', loja: 'Kabum', categoria: 'GPU', preco: '200.05',
@@ -341,8 +347,18 @@ async function executarDetalhe(historico, falhaChart = false, ofertas = []) {
     });
     vm.runInContext(codigo, contexto);
     await vm.runInContext(codigoProduto, contexto);
-    return { elementos, graficos, scripts };
+    return { elementos, graficos, scripts, principal };
 }
+
+test('repete a consulta do produto e devolve o foco ao conteúdo', async () => {
+    const { elementos, principal } = await executarDetalhe([], false, [], true);
+    const estado = elementos['estado-produto'];
+    assert.equal(estado.role, 'alert');
+    assert.equal(estado.children[0].textContent, 'Não foi possível carregar o produto');
+    await estado.querySelector('button').click();
+    assert.equal(estado.hidden, true);
+    assert.equal(principal.focado, true);
+});
 
 test('oferece comparação nos detalhes quando há mais de uma loja', async () => {
     for (const ofertas of [[{ loja: 'Kabum' }], [{ loja: 'Kabum' }, { loja: 'Terabyte' }]]) {

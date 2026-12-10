@@ -301,10 +301,11 @@ async function carregarProduto() {
     const caminho = new URL(window.location.href).pathname;
     const id = caminho.match(/^\/(?:produto|comparador)\/([1-9][0-9]{0,37})\/[a-z0-9-]+$/)?.[1];
     if (!/^[1-9][0-9]{0,37}$/.test(id)) {
-        estado.textContent = "Selecione um produto na página de promoções.";
+        exibirEstadoComponente(estado, "vazio", "Selecione uma oferta", "", linkExplorarOfertas());
         return;
     }
 
+    exibirEstadoComponente(estado, "carregando", "Carregando produto…");
     try {
         const comparacao = document.getElementById("comparacao-produto");
         const resposta = await fetch(`/api/produto.php?id=${id}&comparar=1`, {
@@ -312,7 +313,7 @@ async function carregarProduto() {
             signal: AbortSignal.timeout(15000),
         });
         if (resposta.status === 404) {
-            estado.textContent = "Produto não encontrado.";
+            exibirEstadoComponente(estado, "vazio", "Produto não encontrado", "", linkExplorarOfertas());
             return;
         }
         if (!resposta.ok) throw new Error("Falha na API");
@@ -328,8 +329,13 @@ async function carregarProduto() {
         document.title = `${produto.nome} | Radar Hardware`;
         estado.hidden = true;
     } catch {
-        estado.setAttribute("role", "alert");
-        estado.textContent = "Não foi possível carregar o produto. Tente novamente mais tarde.";
+        const tentar = botaoTentarNovamente(async () => {
+            await carregarProduto();
+            const destino = estado.hidden ? document.querySelector("main") : estado;
+            destino?.focus();
+        });
+        exibirEstadoComponente(estado, "erro", "Não foi possível carregar o produto",
+            "Verifique sua conexão e tente novamente.", tentar);
     }
 }
 
