@@ -208,10 +208,22 @@ function renderizarComparacao(area, produto, id, ofertas) {
 
 function organizarDetalhes(card, produto, id, ofertas) {
     const alerta = document.getElementById("preco-alvo");
-    const titulo = elemento("div", "produto-titulo cabecalho-pagina", "");
+    const detalhes = document.getElementById("detalhes");
+    const titulo = detalhes.querySelector(".produto-titulo");
     const categoria = nomesCategorias[produto.categoria] || produto.categoria;
-    titulo.append(elemento("p", "rotulo", `Ofertas / ${categoria}`), card.querySelector("h1"),
-        elemento("p", "", produto.loja));
+    if (titulo) {
+        titulo.querySelector(".rotulo").textContent = `Ofertas / ${categoria}`;
+        const nome = titulo.querySelector("h1");
+        if (nome.textContent !== produto.nome) nome.textContent = produto.nome;
+        card.querySelector("h1").remove();
+        const loja = titulo.querySelector(".produto-loja");
+        if (loja.textContent !== produto.loja) loja.textContent = produto.loja;
+    } else {
+        const cabecalho = elemento("div", "produto-titulo cabecalho-pagina", "");
+        cabecalho.append(elemento("p", "rotulo", `Ofertas / ${categoria}`), card.querySelector("h1"),
+            elemento("p", "", produto.loja));
+        detalhes.append(cabecalho);
+    }
 
     const ilustracao = elemento("div", "painel-claro produto-ilustracao", "");
     ilustracao.append(criarFotoProduto(produto, "eager"), elemento("h2", "", categoria));
@@ -270,7 +282,7 @@ function organizarDetalhes(card, produto, id, ofertas) {
 
     const grade = elemento("div", "produto-grade", "");
     grade.append(ilustracao, card);
-    document.getElementById("detalhes").append(titulo, grade);
+    detalhes.append(grade);
 
     alerta.append(elemento("h2", "rotulo", "Preço-alvo"), formularioAlerta);
     alerta.hidden = false;

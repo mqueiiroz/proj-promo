@@ -371,6 +371,8 @@ def test_ct01_ciclo_da_promocao(aplicacao, monkeypatch):
         assert redirecionamento.cabecalhos["Location"] == url_detalhes
     pagina_produto = app.requisitar(url_detalhes)
     assert pagina_produto.status == 200
+    assert f"<h1>{nome}</h1>" in pagina_produto.texto
+    assert f'href="/api/produto.php?id={id_produto}&amp;comparar=1" as="fetch" crossorigin' in pagina_produto.texto
     assert pagina_produto.cabecalhos["Cache-Control"] == "public, max-age=300, must-revalidate"
     imagem = app.consultar(f"SELECT IMAGEM_URL FROM PRODUTO WHERE ID = {int(id_produto)}")[0][0]
     assert f'<meta property="og:image" content="{imagem}">' in pagina_produto.texto

@@ -1,13 +1,20 @@
-<div id="estado-produto" class="mensagem" role="status">Carregando produto…</div>
 <?php if ($caminho === '/comparacao'): ?>
     <div class="cabecalho-pagina">
         <p class="rotulo">Comparador</p>
         <h1>Compare antes de comprar</h1>
         <p>Consulte as ofertas monitoradas para este produto.</p>
     </div>
+    <div id="estado-produto" class="mensagem" role="status">Carregando produto…</div>
     <div id="comparacao-produto"></div>
 <?php else: ?>
-    <div id="detalhes" class="detalhes"></div>
+    <div id="detalhes" class="detalhes">
+        <div class="produto-titulo cabecalho-pagina">
+            <p class="rotulo">Ofertas</p>
+            <h1><?= htmlspecialchars($nomeProduto, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></h1>
+            <p class="produto-loja"><?= htmlspecialchars($produtoMeta['loja'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></p>
+        </div>
+    </div>
+    <div id="estado-produto" class="mensagem" role="status">Carregando produto…</div>
     <section id="historico" class="historico painel-claro" hidden>
         <div class="historico-topo">
             <h2>Histórico de preços</h2>

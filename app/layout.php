@@ -30,6 +30,8 @@ function abrirPagina(string $titulo, string $pagina, array $scripts = [], bool $
     <?php imprimirMetadados($titulo, $pagina, $produtoMeta); ?>
     <?php if ($inicio): ?>
         <link rel="preload" href="/api/produtos.php" as="fetch" crossorigin>
+    <?php elseif (isset($produtoMeta['id'])): ?>
+        <link rel="preload" href="/api/produto.php?id=<?= htmlspecialchars($produtoMeta['id'], ENT_QUOTES, 'UTF-8') ?>&amp;comparar=1" as="fetch" crossorigin>
     <?php endif; ?>
     <script src="<?= htmlspecialchars(urlAsset('/tema.js'), ENT_QUOTES, 'UTF-8') ?>"></script>
     <?php foreach ($estilos as $estilo): ?>

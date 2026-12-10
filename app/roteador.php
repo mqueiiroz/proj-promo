@@ -42,7 +42,7 @@ if (is_string($idProduto) && preg_match('/\A[1-9][0-9]{0,37}\z/', $idProduto)) {
     require __DIR__ . '/produto-url.php';
     try {
         $consulta = conectarBanco()->prepare(
-            'SELECT p.NOME, p.IMAGEM_URL, p.PRECO_ATUAL, p.DISPONIVEL
+            'SELECT p.NOME, p.IMAGEM_URL, p.PRECO_ATUAL, p.DISPONIVEL, l.NOME AS LOJA_NOME
              FROM PRODUTO p JOIN LOJA l ON l.ID = p.LOJA_ID
              WHERE p.ID = CAST(:id AS DECIMAL(38, 0)) AND l.ATIVA = 1'
         );
@@ -66,7 +66,9 @@ if (is_string($idProduto) && preg_match('/\A[1-9][0-9]{0,37}\z/', $idProduto)) {
             return true;
         }
         $produtoMeta = [
+            'id' => $idProduto,
             'nome' => $nomeProduto,
+            'loja' => $produto['LOJA_NOME'],
             'url' => $urlProduto,
             'imagem' => $produto['IMAGEM_URL'],
             'preco' => $produto['PRECO_ATUAL'] === null ? null : (string) $produto['PRECO_ATUAL'],
