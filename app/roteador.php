@@ -97,7 +97,7 @@ if ($caminho === '/api/produtos') {
 }
 
 if (in_array($caminho, [
-    '/app.js', '/style.css', '/home.css', '/compartilhar.png', '/radar.svg', '/hardware.svg', '/api/produtos.php', '/api/produto.php',
+    '/app.js', '/tema.js', '/style.css', '/home.css', '/compartilhar.png', '/radar.svg', '/hardware.svg', '/api/produtos.php', '/api/produto.php',
     '/produto.js', '/explorar.js', '/favoritos.js', '/metricas.js', '/paginas.css', '/vendor/chart.umd.min.js', '/fonts/InterVariable.woff2',
 ], true)) {
     return false; // O servidor entrega o arquivo estático ou executa o endpoint PHP.

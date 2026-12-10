@@ -30,6 +30,7 @@ function abrirPagina(string $titulo, string $pagina, array $scripts = [], bool $
     <?php if ($inicio): ?>
         <link rel="preload" href="/api/produtos.php" as="fetch" crossorigin>
     <?php endif; ?>
+    <script src="<?= htmlspecialchars(urlAsset('/tema.js'), ENT_QUOTES, 'UTF-8') ?>"></script>
     <?php foreach ($estilos as $estilo): ?>
         <link rel="stylesheet" href="<?= htmlspecialchars(urlAsset($estilo), ENT_QUOTES, 'UTF-8') ?>">
     <?php endforeach; ?>
@@ -49,6 +50,10 @@ function abrirPagina(string $titulo, string $pagina, array $scripts = [], bool $
         </nav>
         <a class="botao-secundario topo-busca" href="/explorar#busca">Buscar hardware…</a>
         <a class="home-botao home-entrar" href="<?= $autenticado ? '/conta' : '/login' ?>"><?= $autenticado ? 'Minha conta' : 'Entrar' ?></a>
+        <button class="botao-secundario" id="alternar-tema" type="button" aria-label="Tema claro" aria-pressed="false" hidden>
+            <span class="icone-tema-sol" aria-hidden="true">☀︎</span>
+            <span class="icone-tema-lua" aria-hidden="true">☾</span>
+        </button>
     </div>
 </header>
 <main class="home-largura" id="conteudo-principal" tabindex="-1">

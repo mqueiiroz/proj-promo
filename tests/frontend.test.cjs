@@ -8,6 +8,7 @@ const codigo = fs.readFileSync(path.join(__dirname, '../web/app.js'), 'utf8');
 const codigoExplorar = fs.readFileSync(path.join(__dirname, '../web/explorar.js'), 'utf8');
 const codigoProduto = fs.readFileSync(path.join(__dirname, '../web/produto.js'), 'utf8');
 const codigoFavoritos = fs.readFileSync(path.join(__dirname, '../web/favoritos.js'), 'utf8');
+const codigoTema = fs.readFileSync(path.join(__dirname, '../web/tema.js'), 'utf8');
 
 // DOM mínimo para testar o comportamento do frontend sem dependências externas.
 function node(tag = '') {
@@ -32,6 +33,35 @@ function node(tag = '') {
         remove() { this.parent.children = this.parent.children.filter(item => item !== this); },
     };
 }
+
+test('alterna o tema e restaura a preferência em outra página', () => {
+    const dados = new Map();
+    const localStorage = {
+        getItem: chave => dados.get(chave),
+        setItem: (chave, valor) => dados.set(chave, valor),
+    };
+    function abrirPagina() {
+        const botao = node('button');
+        botao.hidden = true;
+        const documento = new EventTarget();
+        documento.documentElement = { dataset: {} };
+        documento.getElementById = () => botao;
+        vm.runInNewContext(codigoTema, { document: documento, window: new EventTarget(), localStorage, Event });
+        documento.dispatchEvent(new Event('DOMContentLoaded'));
+        return { tema: documento.documentElement.dataset, botao };
+    }
+    const primeira = abrirPagina();
+    assert.equal(primeira.tema.tema, 'escuro');
+    assert.equal(primeira.botao.hidden, false);
+    primeira.botao.click();
+    assert.equal(primeira.tema.tema, 'claro');
+    assert.equal(primeira.botao['aria-pressed'], 'true');
+    const segunda = abrirPagina();
+    assert.equal(segunda.tema.tema, 'claro');
+    segunda.botao.click();
+    assert.equal(segunda.tema.tema, 'escuro');
+    assert.equal(segunda.botao['aria-pressed'], 'false');
+});
 
 async function executar(resposta, falha = false, consultar) {
     const estado = node();
@@ -290,6 +320,7 @@ async function executarDetalhe(historico, falhaChart = false, ofertas = []) {
         window: { location: { href: 'http://localhost/produto/42/ssd-de-teste' } },
         document: {
             head: cabecalho,
+            addEventListener() {},
             getElementById: id => elementos[id],
             createElement: node,
             createDocumentFragment: () => node(),

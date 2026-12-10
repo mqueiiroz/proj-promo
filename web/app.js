@@ -106,7 +106,7 @@ function criarMiniHistorico(precos) {
     }
     const minimo = Math.min(...valores);
     const amplitude = Math.max(...valores) - minimo;
-    desenho.strokeStyle = "#22c55e";
+    desenho.strokeStyle = "#168447";
     desenho.lineWidth = 2;
     desenho.beginPath();
     valores.forEach((valor, indice) => {

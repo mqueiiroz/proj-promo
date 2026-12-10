@@ -34,6 +34,18 @@
     color: var(--texto);
 }
 * { box-sizing: border-box; }
+:root[data-tema="claro"] {
+    color-scheme: light;
+    --fundo: #f8fafc;
+    --superficie: #fff;
+    --borda: #cbd5e1;
+    --texto: #0f172a;
+    --texto-suave: #475569;
+    --acento: #15803d;
+    --acento-hover: #166534;
+    --perigo: #b91c1c;
+    --sobre-acento: #fff;
+}
 body { margin: 0; }
 button, input, select, textarea { font-family: inherit; }
 h1 { font-size: var(--titulo-pagina); line-height: 1.1; margin: 16px 0; }

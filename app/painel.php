@@ -9,7 +9,7 @@ require __DIR__ . '/produto-url.php';
 ini_set('display_errors', '0');
 header('Content-Type: text/html; charset=UTF-8');
 header('Cache-Control: no-store');
-header("Content-Security-Policy: default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
+header("Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
 
 $metodo = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 $permitidos = match ($caminho) {

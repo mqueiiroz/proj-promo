@@ -103,8 +103,8 @@ async function exibirHistorico(historico, dias) {
                 datasets: [{
                     label: "Preço registrado",
                     data: pontos,
-                    borderColor: "#22c55e",
-                    backgroundColor: "#22c55e",
+                    borderColor: () => corGrafico("--acento", "#22c55e"),
+                    backgroundColor: () => corGrafico("--acento", "#22c55e"),
                     pointRadius: pontos.length === 1 ? 5 : pontos.length > 60 ? 0 : 3,
                     pointHitRadius: 8,
                 }],
@@ -112,7 +112,7 @@ async function exibirHistorico(historico, dias) {
             options: {
                 maintainAspectRatio: false,
                 animation: false,
-                color: "#f8fafc",
+                color: () => corGrafico("--texto", "#f8fafc"),
                 plugins: {
                     legend: { display: false },
                     tooltip: { callbacks: {
@@ -130,12 +130,18 @@ async function exibirHistorico(historico, dias) {
                         } : {}),
                         grace: "5%",
                         ticks: {
-                            color: "#94a3b8",
+                            color: () => corGrafico("--texto-suave", "#94a3b8"),
                             maxTicksLimit: 5,
                             callback: valor => formatoDiaColeta.format(valor),
                         },
                     },
-                    y: { grid: { color: "#263244" }, ticks: { color: "#94a3b8", callback: valor => formatoPreco.format(valor) } },
+                    y: {
+                        grid: { color: () => corGrafico("--borda", "#263244") },
+                        ticks: {
+                            color: () => corGrafico("--texto-suave", "#94a3b8"),
+                            callback: valor => formatoPreco.format(valor),
+                        },
+                    },
                 },
             },
         });
@@ -147,6 +153,12 @@ async function exibirHistorico(historico, dias) {
         registros.open = true;
     }
 }
+
+function corGrafico(token, padrao) {
+    return getComputedStyle(document.documentElement).getPropertyValue(token).trim() || padrao;
+}
+
+document.addEventListener("tema-alterado", () => graficoHistorico?.update("none"));
 
 function preencherResumo(bloco, rotulo, valor) {
     bloco.replaceChildren(elemento("p", "rotulo", rotulo), elemento("strong", "valor-resumo", valor));

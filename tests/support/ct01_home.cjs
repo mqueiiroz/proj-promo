@@ -61,6 +61,7 @@ async function verificar() {
         criarFormularioAlerta: () => elemento("form"),
         window: { location: { href: "http://localhost" + dados.produtos[0].url_detalhes } },
         document: {
+            addEventListener() {},
             createElement: elemento,
             getElementById: id => detalhes[id],
             createDocumentFragment: () => elemento("fragmento"),

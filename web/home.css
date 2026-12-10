@@ -10,7 +10,6 @@
     --margem-layout: clamp(16px, 3.33vw, 48px);
     --espaco-grade: clamp(12px, 1.4vw, 24px);
     --largura-card: 16rem;
-    color-scheme: dark;
     background: var(--fundo);
     color: var(--texto);
     min-height: 100vh;
@@ -23,6 +22,10 @@
     outline-offset: 3px;
 }
 .radar [hidden] { display: none; }
+#alternar-tema[hidden] { display: none; }
+#alternar-tema { min-width: var(--alvo-toque); justify-content: center; font-size: 1.25rem; line-height: 1; }
+#alternar-tema[aria-pressed="false"] .icone-tema-lua,
+#alternar-tema[aria-pressed="true"] .icone-tema-sol { display: none; }
 .radar .pular-conteudo { position: absolute; z-index: 2; inset: 8px auto auto var(--margem-layout); background: var(--acento); color: var(--sobre-acento); }
 .pular-conteudo:not(:focus) { clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; padding: 0; }
 .radar :is(input:not([type="hidden"]), select) { min-height: var(--alvo-toque); max-width: 100%; }
