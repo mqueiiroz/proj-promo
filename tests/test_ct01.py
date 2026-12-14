@@ -260,7 +260,14 @@ def test_cadastro_publico_nao_concede_acesso_administrativo(aplicacao):
     cadastro_logado = app.requisitar("/criar-conta")
     assert cadastro_logado.status == 303 and cadastro_logado.cabecalhos["Location"] == "/"
     assert "Minha conta" in app.requisitar("/conta").texto
-    assert app.requisitar("/favoritos").status == 200
+    sessao = app.cookie
+    for caminho in ("/favoritos", "/explorar", "/comparador", "/sobre", "/privacidade"):
+        pagina_publica = app.requisitar(caminho)
+        assert pagina_publica.status == 200
+        assert 'href="/conta">Minha conta</a>' in pagina_publica.texto
+        assert pagina_publica.cabecalhos["Cache-Control"] == "private, no-store"
+        assert pagina_publica.cabecalhos["Vary"] == "Cookie"
+    assert app.cookie == sessao
     for caminho in ("/painel", "/painel?secao=produtos", "/painel?secao=metricas"):
         assert app.requisitar(caminho).status == 403
 

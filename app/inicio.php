@@ -2,31 +2,6 @@
 declare(strict_types=1);
 
 require __DIR__ . '/layout.php';
-require __DIR__ . '/autenticacao.php';
-require_once __DIR__ . '/banco.php';
-
-header('Vary: Cookie', false);
-$autenticado = false;
-if (isset($_COOKIE[COOKIE_CONTA])) {
-    header('Cache-Control: private, no-store');
-    try {
-        iniciarSessaoPainel();
-        if (isset($_SESSION['usuario_id'])) {
-            $autenticado = dadosConta((string) $_SESSION['usuario_id']) !== null;
-            if ($autenticado) {
-                $_SESSION['ultima_atividade'] = time();
-            } else {
-                encerrarSessaoConta();
-            }
-        }
-    } catch (RuntimeException) {
-        // Mantém o catálogo acessível se a sessão ou o banco estiver indisponível.
-    } finally {
-        if (session_status() === PHP_SESSION_ACTIVE) {
-            session_write_close();
-        }
-    }
-}
 abrirPagina('Ofertas de hardware', '/', ['/app.js', '/favoritos.js', '/explorar.js', '/metricas.js'], $autenticado);
 ?>
     <div class="radar-status" aria-live="polite">

@@ -51,7 +51,8 @@ if (is_string($idProduto) && preg_match('/\A[1-9][0-9]{0,37}\z/', $idProduto)) {
     require __DIR__ . '/banco.php';
     require __DIR__ . '/produto-url.php';
     try {
-        $consulta = conectarBanco()->prepare(
+        $banco = conectarBanco();
+        $consulta = $banco->prepare(
             'SELECT p.NOME, p.IMAGEM_URL, p.PRECO_ATUAL, p.DISPONIVEL, l.NOME AS LOJA_NOME
              FROM PRODUTO p JOIN LOJA l ON l.ID = p.LOJA_ID
              WHERE p.ID = CAST(:id AS DECIMAL(38, 0)) AND l.ATIVA = 1'
@@ -99,6 +100,8 @@ if ($home || isset($urlProduto) || in_array($caminho, ['/explorar', '/comparador
         header("Cache-Control: public, max-age={$cacheSegundos}, must-revalidate");
     }
     header("Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' https://images.kabum.com.br; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'");
+    require_once __DIR__ . '/autenticacao.php';
+    $autenticado = sessaoAtivaNaNavegacao($banco ?? null);
     require __DIR__ . ($home ? '/inicio.php' : '/paginas.php');
     return true;
 }

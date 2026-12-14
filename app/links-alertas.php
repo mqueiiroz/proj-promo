@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/banco.php';
+require_once __DIR__ . '/autenticacao.php';
 require_once __DIR__ . '/layout.php';
 require_once __DIR__ . '/alertas-preco.php';
 
@@ -71,7 +72,7 @@ if (!is_string($token) || !preg_match('/\A[0-9a-f]{64}\z/', $token)) {
         $mensagem = 'Não foi possível concluir a solicitação. Abra o link e tente novamente.';
     }
 }
-abrirPagina($titulo, $caminho);
+abrirPagina($titulo, $caminho, autenticado: sessaoAtivaNaNavegacao($banco ?? null));
 abrirCartaoConta();
 ?>
 <h1><?= $titulo ?></h1>

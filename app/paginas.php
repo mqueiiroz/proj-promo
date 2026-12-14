@@ -17,7 +17,7 @@ $scripts = match ($caminho) {
     '/sobre', '/privacidade' => ['/metricas.js'],
     default => [],
 };
-abrirPagina($titulos[$caminho], $caminho, $scripts, produtoMeta: $produtoMeta ?? null);
+abrirPagina($titulos[$caminho], $caminho, $scripts, $autenticado, $produtoMeta ?? null);
 ?>
 <?php if (in_array($caminho, ['/explorar', '/comparador'], true)): ?>
     <?php $comparadorCatalogo = $caminho === '/comparador'; $historicoCatalogo = ($_GET['modo'] ?? '') === 'historico'; ?>

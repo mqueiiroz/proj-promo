@@ -3,11 +3,13 @@ declare(strict_types=1);
 
 const HASH_LOGIN_INEXISTENTE = '$argon2id$v=19$m=65536,t=4,p=1$ZWU1R2o5VFN3VGpoUmpqaQ$sqbx5LPeKspj+3kXBmZYFWRHTytSgrxwkeVxviKTOSg';
 const COOKIE_CONTA = 'promo_painel';
+const INATIVIDADE_SESSAO_SEGUNDOS = 1800;
 
 function iniciarSessaoPainel(): void
 {
     ini_set('session.use_strict_mode', '1');
     ini_set('session.use_only_cookies', '1');
+    ini_set('session.gc_maxlifetime', (string) INATIVIDADE_SESSAO_SEGUNDOS);
     session_name(COOKIE_CONTA);
     session_cache_limiter('');
     session_set_cookie_params([
@@ -20,10 +22,51 @@ function iniciarSessaoPainel(): void
     if (!session_start()) {
         throw new RuntimeException('Sessão indisponível.');
     }
-    if (isset($_SESSION['usuario_id']) && ($_SESSION['ultima_atividade'] ?? 0) < time() - 1800) {
+    if (!isset($_SESSION['usuario_id'])) {
+        return;
+    }
+    $agora = time();
+    if (($_SESSION['ultima_atividade'] ?? 0) < $agora - INATIVIDADE_SESSAO_SEGUNDOS) {
         $_SESSION = [];
         if (!session_regenerate_id(true)) {
             throw new RuntimeException('Sessão indisponível.');
+        }
+        return;
+    }
+    $_SESSION['ultima_atividade'] = $agora;
+}
+
+function sessaoAtivaNaNavegacao(?PDO $banco = null): bool
+{
+    header('Vary: Cookie', false);
+    $cookie = $_COOKIE[COOKIE_CONTA] ?? null;
+    if (!is_string($cookie) || $cookie === '') {
+        return false;
+    }
+    require_once __DIR__ . '/banco.php';
+
+    try {
+        iniciarSessaoPainel();
+        $usuario = $_SESSION['usuario_id'] ?? null;
+        if (!is_string($usuario)) {
+            if (session_id() !== $cookie) {
+                header('Cache-Control: no-store');
+            }
+            return false;
+        }
+        header('Cache-Control: private, no-store');
+        if (dadosConta($usuario, $banco) === null) {
+            encerrarSessaoConta();
+            return false;
+        }
+        return true;
+    } catch (RuntimeException) {
+        // Mantém a página acessível durante uma indisponibilidade da sessão ou do banco.
+        header('Cache-Control: no-store');
+        return false;
+    } finally {
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            session_write_close();
         }
     }
 }
@@ -100,9 +143,9 @@ function senhaContaValida(string $senha, string $hash): bool
     return strlen($senha) <= $limite && !str_contains($senha, "\0") && password_verify($senha, $hash);
 }
 
-function dadosConta(string $id): ?array
+function dadosConta(string $id, ?PDO $banco = null): ?array
 {
-    $banco = conectarBanco();
+    $banco ??= conectarBanco();
     $data = $banco->getAttribute(PDO::ATTR_DRIVER_NAME) === 'oci'
         ? "TO_CHAR(CRIADO_EM, 'YYYY-MM-DD') AS CRIADO_EM"
         : 'CRIADO_EM';

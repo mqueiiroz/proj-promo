@@ -64,7 +64,7 @@ try {
         }
     } elseif ($caminho === '/painel' && $papel !== 'administrador') {
         http_response_code(403);
-        abrirPagina('Acesso restrito', $caminho);
+        abrirPagina('Acesso restrito', $caminho, autenticado: true);
         echo '<h1>Acesso restrito</h1><p>O painel é exclusivo de administradores.</p><a href="/conta">Minha conta</a>';
         fecharPagina();
         return;
@@ -118,9 +118,6 @@ try {
         }
     }
     $autenticado = isset($_SESSION['usuario_id']);
-    if ($autenticado) {
-        $_SESSION['ultima_atividade'] = time();
-    }
     $csrf = tokenPainel();
 } catch (Throwable $erro) {
     error_log(sprintf('Falha no painel (%s): %s em %s:%d, c?digo %s',
