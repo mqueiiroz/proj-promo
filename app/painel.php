@@ -123,6 +123,8 @@ try {
     }
     $csrf = tokenPainel();
 } catch (Throwable $erro) {
+    error_log(sprintf('Falha no painel (%s): %s em %s:%d, c?digo %s',
+        $caminho, get_class($erro), basename($erro->getFile()), $erro->getLine(), $erro->getCode()));
     http_response_code(503);
     echo 'O painel está temporariamente indisponível.';
     return;

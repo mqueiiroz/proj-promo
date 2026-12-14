@@ -24,6 +24,77 @@ function alterarFavorito(id, alvo) {
     localStorage.setItem(chaveFavoritos, JSON.stringify(favoritos));
 }
 
+let consultaFavoritosConta;
+let ultimaAlteracaoFavoritos = Promise.resolve();
+
+function consultarFavoritosConta() {
+    consultaFavoritosConta ??= fetch("/api/favoritos", {
+        signal: AbortSignal.timeout(15000),
+    }).then(async resposta => {
+        if (!resposta.ok) throw new Error("N?o foi poss?vel acessar os favoritos.");
+        const dados = await resposta.json();
+        if (dados.autenticado === false) return null;
+        if (dados.autenticado !== true || !Array.isArray(dados.ids) || typeof dados.csrf !== "string") {
+            throw new Error("N?o foi poss?vel acessar os favoritos.");
+        }
+        return { ids: new Set(dados.ids), csrf: dados.csrf };
+    }).catch(erro => {
+        consultaFavoritosConta = null;
+        throw erro;
+    });
+    return consultaFavoritosConta;
+}
+
+function atualizarFavoritosConta(conta, acao, ids) {
+    const alteracao = ultimaAlteracaoFavoritos.then(() => enviarFavoritosConta(conta, acao, ids));
+    ultimaAlteracaoFavoritos = alteracao.catch(() => {});
+    return alteracao;
+}
+
+async function enviarFavoritosConta(conta, acao, ids) {
+    const corpo = new URLSearchParams({ csrf: conta.csrf, acao });
+    ids.forEach(id => corpo.append("produtos[]", id));
+    const resposta = await fetch("/api/favoritos", {
+        method: "POST", body: corpo, signal: AbortSignal.timeout(15000),
+    });
+    const dados = await resposta.json();
+    if (!resposta.ok) throw new Error(dados.erro || "Entre novamente para atualizar seus favoritos.");
+    conta.ids = new Set(dados.ids);
+
+    return dados;
+}
+
+function oferecerImportacao(conta, lista) {
+    const area = document.getElementById("importar-favoritos");
+    area.replaceChildren();
+    if (!conta) return;
+    let ids;
+    try {
+        ids = Object.keys(lerFavoritos()).filter(id => !conta.ids.has(id));
+    } catch {
+        return;
+    }
+    if (!ids.length) return;
+    const botao = elemento("button", "acao-secundaria", "Importar favoritos deste navegador");
+    const estado = elemento("p", "", "");
+    estado.setAttribute("role", "status");
+    botao.type = "button";
+    botao.addEventListener("click", async () => {
+        botao.disabled = true;
+        try {
+            const { ignorados } = await atualizarFavoritosConta(conta, "importar", ids);
+            await carregarFavoritos(lista, false);
+            estado.textContent = ignorados
+                ? "Alguns produtos n?o puderam ser importados por indisponibilidade ou pelo limite de 30 favoritos."
+                : "Favoritos importados para sua conta.";
+        } catch {
+            estado.textContent = "N?o foi poss?vel importar os favoritos.";
+            botao.disabled = false;
+        }
+    });
+    area.append(botao, estado);
+}
+
 function criarControleFavorito(id, compacto = false) {
     const grupo = elemento("div", compacto ? "controle-favorito favorito-compacto" : "controle-favorito", "");
     const botao = elemento("button", compacto ? "botao-secundario" : "home-botao", "Salvar nos favoritos");
@@ -35,27 +106,41 @@ function criarControleFavorito(id, compacto = false) {
             : (salvo ? "Remover dos favoritos" : "Salvar nos favoritos");
         botao.setAttribute("aria-pressed", String(salvo));
     };
-    try {
-        atualizar(Object.hasOwn(lerFavoritos(), id));
-    } catch {
+    let conta;
+    const lerEstado = () => conta ? conta.ids.has(String(id)) : Object.hasOwn(lerFavoritos(), id);
+    botao.disabled = true;
+    consultarFavoritosConta().then(dados => {
+        conta = dados;
+        atualizar(lerEstado());
+        botao.disabled = false;
+    }).catch(() => {
+        estado.textContent = "N?o foi poss?vel carregar o favorito.";
+        botao.disabled = false;
+    });
+    botao.addEventListener("click", async () => {
         botao.disabled = true;
-    }
-    botao.addEventListener("click", () => {
         try {
-            const salvo = Object.hasOwn(lerFavoritos(), id);
-            alterarFavorito(id, salvo ? undefined : null);
+            conta = await consultarFavoritosConta();
+            const salvo = lerEstado();
+            if (conta) {
+                await atualizarFavoritosConta(conta, salvo ? "remover" : "salvar", [id]);
+            } else {
+                alterarFavorito(id, salvo ? undefined : null);
+            }
             atualizar(!salvo);
-            estado.textContent = salvo ? "Favorito removido." : "Produto salvo neste navegador.";
+            estado.textContent = salvo ? "Favorito removido."
+                : (conta ? "Produto salvo na sua conta." : "Produto salvo neste navegador.");
         } catch (erro) {
-            estado.textContent = erro.message === "Você pode salvar até 30 favoritos."
-                ? erro.message : "Não foi possível atualizar os favoritos neste navegador.";
+            estado.textContent = erro.message || "N?o foi poss?vel atualizar os favoritos.";
+        } finally {
+            botao.disabled = false;
         }
     });
     grupo.append(botao, estado);
     return grupo;
 }
 
-async function carregarFavoritos(lista) {
+async function carregarFavoritos(lista, mostrarImportacao = true) {
     const estado = document.getElementById("estado-favoritos");
     exibirEstadoComponente(estado, "carregando", "Carregando favoritos…");
     lista.replaceChildren();
@@ -65,7 +150,9 @@ async function carregarFavoritos(lista) {
         destino?.focus();
     });
     try {
-        const favoritos = Object.entries(lerFavoritos());
+        const conta = await consultarFavoritosConta();
+        if (mostrarImportacao) oferecerImportacao(conta, lista);
+        const favoritos = conta ? Array.from(conta.ids, id => [id, undefined]) : Object.entries(lerFavoritos());
         if (!favoritos.length) {
             exibirEstadoComponente(estado, "vazio", "Nenhum favorito salvo",
                 "Abra os detalhes de uma oferta para salvar o produto.", linkExplorarOfertas());
@@ -88,12 +175,12 @@ async function carregarFavoritos(lista) {
             } catch {
                 houveFalha = true;
             }
-            return criarLinhaFavorito(id, alvo, produto);
+            return criarLinhaFavorito(id, alvo, produto, conta);
         }));
         lista.replaceChildren(...linhas);
         if (houveFalha) {
             exibirEstadoComponente(estado, "erro", "Algumas ofertas favoritas não puderam ser atualizadas",
-                "Seus favoritos continuam salvos neste navegador.", tentar);
+                conta ? "Seus favoritos continuam salvos na conta." : "Seus favoritos continuam salvos neste navegador.", tentar);
         } else {
             estado.hidden = true;
         }
@@ -119,7 +206,7 @@ function criarFormularioAlerta(id, produto, alvo) {
     const campo = elemento("input", "", "");
     Object.assign(campo, { id: `alvo-${id}`, type: "number", min: "0.01", step: "0.01", required: true, value: alvo ?? "" });
     campo.placeholder = "Preço-alvo em reais";
-    const salvar = elemento("button", "home-botao", "Salvar alerta");
+    const salvar = elemento("button", "home-botao", "Salvar pre?o-alvo neste navegador");
     salvar.type = "submit";
     const mostrarAlvo = valor => {
         estado.textContent = valor === null ? "" : `Preço-alvo salvo: ${formatoPreco.format(valor)}`;
@@ -145,7 +232,7 @@ function criarFormularioAlerta(id, produto, alvo) {
     return grupo;
 }
 
-function criarLinhaFavorito(id, alvo, produto) {
+function criarLinhaFavorito(id, alvo, produto, conta) {
     const linha = elemento("article", "favorito-linha", "");
     const card = produto ? criarCard(produto) : elemento("div", "painel-claro", `Produto ${id} temporariamente indisponível.`);
     const painel = elemento("section", "painel-claro", "");
@@ -154,9 +241,14 @@ function criarLinhaFavorito(id, alvo, produto) {
     estado.setAttribute("role", "status");
     const remover = elemento("button", "acao-secundaria", "Remover favorito");
     remover.type = "button";
-    remover.addEventListener("click", () => {
+    remover.addEventListener("click", async () => {
+        remover.disabled = true;
         try {
-            alterarFavorito(id, undefined);
+            if (conta) {
+                await atualizarFavoritosConta(conta, "remover", [id]);
+            } else {
+                alterarFavorito(id, undefined);
+            }
             const lista = linha.parentElement;
             linha.remove();
             if (!lista.children.length) {

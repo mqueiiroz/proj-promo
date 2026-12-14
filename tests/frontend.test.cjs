@@ -152,6 +152,10 @@ test('mostra estado vazio quando a API retorna lista vazia', async () => {
 test('o card alterna favoritos no mesmo armazenamento da página de detalhes', async () => {
     const { contexto } = await executar({ produtos: [] });
     let dado = '{}';
+    contexto.fetch = async url => {
+        assert.equal(url, '/api/favoritos');
+        return { ok: true, json: async () => ({ autenticado: false }) };
+    };
     contexto.localStorage = {
         getItem: () => dado,
         setItem: (_, valor) => { dado = valor; },
@@ -160,13 +164,50 @@ test('o card alterna favoritos no mesmo armazenamento da página de detalhes', a
     const card = vm.runInContext("criarCard({ id: '123', nome: 'SSD', preco: '100' })", contexto);
     const controle = card.querySelector('.acoes-oferta').querySelector('.favorito-compacto');
     const botao = controle.querySelector('button');
+    await new Promise(resolve => setImmediate(resolve));
     assert.equal(botao['aria-pressed'], 'false');
     botao.click();
+    await new Promise(resolve => setImmediate(resolve));
     assert.equal(botao['aria-pressed'], 'true');
     assert.deepEqual(JSON.parse(dado), { 123: null });
     botao.click();
+    await new Promise(resolve => setImmediate(resolve));
     assert.equal(botao['aria-pressed'], 'false');
     assert.deepEqual(JSON.parse(dado), {});
+});
+
+test('favorita e desfavorita na conta sem alterar os dados do navegador', async () => {
+    const { contexto } = await executar({ produtos: [] });
+    const operacoes = [];
+    contexto.URLSearchParams = URLSearchParams;
+    contexto.localStorage = {
+        getItem: () => '{"123":80}',
+        setItem: () => assert.fail('A conta n?o deve sobrescrever o favorito local'),
+    };
+    contexto.fetch = async (url, opcoes) => {
+        assert.equal(url, '/api/favoritos');
+        if (!opcoes.method) {
+            return { ok: true, json: async () => ({ autenticado: true, csrf: 'token', ids: [] }) };
+        }
+        assert.equal(opcoes.method, 'POST');
+        assert.equal(opcoes.body.get('csrf'), 'token');
+        assert.deepEqual(opcoes.body.getAll('produtos[]'), ['123']);
+        const acao = opcoes.body.get('acao');
+        operacoes.push(acao);
+        return { ok: true, json: async () => ({ ids: acao === 'salvar' ? ['123'] : [] }) };
+    };
+    vm.runInContext(codigoFavoritos, contexto);
+    const controle = vm.runInContext("criarControleFavorito('123')", contexto);
+    const botao = controle.querySelector('button');
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(botao['aria-pressed'], 'false');
+    botao.click();
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(botao['aria-pressed'], 'true');
+    botao.click();
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(botao['aria-pressed'], 'false');
+    assert.deepEqual(operacoes, ['salvar', 'remover']);
 });
 
 test('filtra pela API, descarta resposta atrasada e exibe preço original e desconto', async () => {

@@ -6,6 +6,11 @@ $caminho = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
 header('X-Content-Type-Options: nosniff');
 header('Cache-Control: no-store');
 
+if ($caminho === '/api/favoritos') {
+    require __DIR__ . '/favoritos.php';
+    return true;
+}
+
 if ($caminho === '/api/metricas') {
     require __DIR__ . '/metricas.php';
     registrarMetricaHttp();
