@@ -115,6 +115,14 @@ function atenderFavoritos(): void
         }
         session_write_close();
         $acao = $_POST['acao'] ?? null;
+        if ($acao === 'solicitar_confirmacao') {
+            if (solicitarConfirmacaoEmail(conectarBanco(), $usuario)) {
+                responderFavoritos(200, ['mensagem' => 'Pedido registrado. A próxima coleta enviará o link de confirmação.']);
+            } else {
+                responderFavoritos(409, ['erro' => 'Já existe um pedido recente ou seu e-mail foi confirmado.']);
+            }
+            return;
+        }
         $ids = $_POST['produtos'] ?? null;
         if (in_array($acao, ['salvar_alerta', 'desativar_alerta'], true)) {
             atenderAlteracaoAlerta($usuario, $acao);

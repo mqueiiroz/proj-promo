@@ -11,6 +11,11 @@ if ($caminho === '/api/favoritos') {
     return true;
 }
 
+if (in_array($caminho, ['/alertas/cancelar', '/alertas/confirmar-email'], true)) {
+    require __DIR__ . '/links-alertas.php';
+    return true;
+}
+
 if ($caminho === '/api/metricas') {
     require __DIR__ . '/metricas.php';
     registrarMetricaHttp();

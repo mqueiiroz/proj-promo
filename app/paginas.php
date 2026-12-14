@@ -62,6 +62,7 @@ abrirPagina($titulos[$caminho], $caminho, $scripts, produtoMeta: $produtoMeta ??
 <?php elseif ($caminho === '/favoritos'): ?>
     <h1>Favoritos e alertas</h1>
     <p class="aviso-preco">O preço pode ter mudado na loja.</p>
+    <div id="email-alertas"></div>
     <div id="estado-favoritos" class="mensagem" role="status">Carregando favoritos…</div>
     <div id="importar-favoritos"></div>
     <div id="favoritos-lista"></div>
@@ -83,7 +84,7 @@ abrirPagina($titulos[$caminho], $caminho, $scripts, produtoMeta: $produtoMeta ??
     <h1>Política de privacidade</h1>
     <section class="painel-claro">
         <h2>Dados da conta</h2>
-        <p>Para criar e manter sua conta, o Radar Hardware armazena o e-mail, o hash da senha, a data de cadastro e o papel da conta. Usamos esses dados para autenticar o acesso e aplicar as permissões da conta. O cadastro atual dispensa confirmação por e-mail.</p>
+        <p>Para criar e manter sua conta, o Radar Hardware armazena o e-mail, o hash da senha, a data de cadastro e o papel da conta. Usamos esses dados para autenticar o acesso e aplicar as permissões da conta. A confirmação do endereço é exigida para receber alertas por e-mail.</p>
         <p>O site usa um cookie de sessão para manter o login. Para limitar tentativas repetidas de autenticação, o site registra temporariamente um identificador calculado a partir do endereço IP da conexão.</p>
     </section>
     <section class="painel-claro">
@@ -93,7 +94,8 @@ abrirPagina($titulos[$caminho], $caminho, $scripts, produtoMeta: $produtoMeta ??
     </section>
     <section class="painel-claro">
         <h2>Preferências de alerta</h2>
-        <p>Favoritos e preços-alvo ficam no armazenamento local deste navegador. Você pode removê-los na tela de favoritos ou limpar os dados do site nas configurações do navegador.</p>
+        <p>Ao entrar na sua conta, você pode salvar favoritos e regras de alerta. Quando você autoriza o envio e confirma seu endereço, o Radar Hardware usa o provedor de e-mail para enviar os alertas que você configurou. Você pode desativar cada alerta em Favoritos ou pelo link no e-mail.</p>
+        <p>Favoritos e preços-alvo registrados neste navegador podem ser removidos na tela de favoritos ou nas configurações do navegador.</p>
     </section>
     <section class="painel-claro">
         <h2>Métricas de visita</h2>

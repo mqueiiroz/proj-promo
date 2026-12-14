@@ -41,6 +41,19 @@ function desativarAlertaPreco(PDO $banco, string $usuario, string $produto): voi
     cancelarNotificacoesPendentes($banco, $chaves);
 }
 
+function solicitarConfirmacaoEmail(PDO $banco, string $usuario): bool
+{
+    $comando = $banco->prepare(
+        "UPDATE USUARIO SET EMAIL_CONFIRMACAO_SOLICITADA_EM = CURRENT_TIMESTAMP,
+                            EMAIL_CONFIRMACAO_HASH = NULL, EMAIL_CONFIRMACAO_EXPIRA_EM = NULL
+         WHERE ID = :usuario AND EMAIL_CONFIRMADO_EM IS NULL
+           AND (EMAIL_CONFIRMACAO_SOLICITADA_EM IS NULL
+                OR EMAIL_CONFIRMACAO_SOLICITADA_EM <= CURRENT_TIMESTAMP - INTERVAL '30' MINUTE)"
+    );
+    $comando->execute(['usuario' => $usuario]);
+    return $comando->rowCount() === 1;
+}
+
 function atenderAlteracaoAlerta(string $usuario, string $acao): void
 {
     $produto = $_POST['produto'] ?? null;

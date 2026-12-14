@@ -1,5 +1,6 @@
 from io import BytesIO
 import json
+from types import SimpleNamespace
 from urllib.error import HTTPError
 
 import pytest
@@ -34,6 +35,27 @@ def test_modo_sem_gravar_nao_envia_alerta(monkeypatch):
     monkeypatch.setattr(awin, "ler_feed", falhar)
     monkeypatch.setattr(awin, "enviar_alerta_coleta", lambda *_: pytest.fail("Envio inesperado"))
     assert awin.main(["--sem-gravar"]) == 1
+
+
+def test_coleta_processa_pendencias_mesmo_quando_feed_ja_foi_importado(monkeypatch):
+    etapas = []
+    engine = SimpleNamespace(dispose=lambda: etapas.append("encerrar"))
+    monkeypatch.setattr(awin, "criar_engine", lambda: engine)
+    monkeypatch.setattr(awin, "ler_feed", lambda _: b"feed")
+    monkeypatch.setattr(awin, "interpretar_feed", lambda _: ([], "123"))
+
+    def importar(*_):
+        etapas.append("importar")
+        return 0
+
+    def enviar_pendencias(_):
+        etapas.append("enviar")
+        return 1
+
+    monkeypatch.setattr(awin, "importar", importar)
+    monkeypatch.setattr(awin, "processar_emails_alertas", enviar_pendencias)
+    assert awin.main([]) == 0
+    assert etapas == ["importar", "enviar", "encerrar"]
 
 
 def test_modo_de_teste_envia_alerta_sem_consultar_feed_ou_banco(monkeypatch):
@@ -117,6 +139,27 @@ def test_alerta_de_preco_brevo_envia_para_outro_destinatario(monkeypatch):
 
     monkeypatch.setattr(email_transacional, "urlopen", enviar)
     assert email_alerta_preco.main(["--destinatario", "usuario@example.invalid"]) == 0
+
+
+def test_brevo_envia_html_e_chave_de_idempotencia_no_alerta(monkeypatch):
+    mensagem = {
+        "from": "Radar Hardware <radar@example.invalid>",
+        "to": ["usuario@example.invalid"],
+        "subject": "Caiu o preço",
+        "text": "Abra o alerta",
+        "html": '<a href="https://example.invalid/produto">Ver na loja</a>',
+    }
+    idempotencia = "8cea16cb-3876-5d9f-a558-9369e9438b3b"
+
+    def enviar(requisicao, timeout):
+        dados = json.loads(requisicao.data)
+        assert dados["htmlContent"] == mensagem["html"]
+        assert "textContent" not in dados
+        assert dados["headers"] == {"idempotencyKey": idempotencia}
+        return BytesIO(b'{"messageId":"alerta-brevo"}')
+
+    monkeypatch.setattr(email_transacional, "urlopen", enviar)
+    assert email_transacional.enviar_email_brevo("chave", mensagem, idempotencia=idempotencia) == "alerta-brevo"
 
 
 @pytest.mark.parametrize(("provedor", "modo", "variavel", "valor"), [

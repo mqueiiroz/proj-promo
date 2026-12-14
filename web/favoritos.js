@@ -54,14 +54,19 @@ function atualizarFavoritosConta(conta, acao, ids) {
     return alteracao;
 }
 
-async function enviarFavoritosConta(conta, acao, ids) {
-    const corpo = new URLSearchParams({ csrf: conta.csrf, acao });
-    ids.forEach(id => corpo.append("produtos[]", id));
+async function postarAcaoFavoritos(corpo) {
     const resposta = await fetch("/api/favoritos", {
         method: "POST", body: corpo, signal: AbortSignal.timeout(15000),
     });
     const dados = await resposta.json();
-    if (!resposta.ok) throw new Error(dados.erro || "Entre novamente para atualizar seus favoritos.");
+    if (!resposta.ok) throw new Error(dados.erro || "Entre novamente para continuar.");
+    return dados;
+}
+
+async function enviarFavoritosConta(conta, acao, ids) {
+    const corpo = new URLSearchParams({ csrf: conta.csrf, acao });
+    ids.forEach(id => corpo.append("produtos[]", id));
+    const dados = await postarAcaoFavoritos(corpo);
     conta.ids = new Set(dados.ids);
     if (dados.alerta_desativado && conta.alertas[dados.alerta_desativado]) {
         conta.alertas[dados.alerta_desativado].ativo = false;
@@ -95,6 +100,31 @@ function oferecerImportacao(conta, lista) {
                 : "Favoritos importados para sua conta.";
         } catch {
             estado.textContent = "Não foi possível importar os favoritos.";
+            botao.disabled = false;
+        }
+    });
+    area.append(botao, estado);
+}
+
+function oferecerConfirmacaoEmail(conta) {
+    const area = document.getElementById("email-alertas");
+    if (!area) return;
+    area.replaceChildren();
+    if (!conta || conta.emailConfirmado) return;
+
+    const botao = elemento("button", "acao-secundaria", "Confirmar e-mail para receber alertas");
+    botao.type = "button";
+    const estado = elemento("p", "", "");
+    estado.setAttribute("role", "status");
+    botao.addEventListener("click", async () => {
+        botao.disabled = true;
+        try {
+            const dados = await postarAcaoFavoritos(new URLSearchParams({
+                csrf: conta.csrf, acao: "solicitar_confirmacao",
+            }));
+            estado.textContent = dados.mensagem;
+        } catch (erro) {
+            estado.textContent = erro.message || "Não foi possível solicitar a confirmação de e-mail.";
             botao.disabled = false;
         }
     });
@@ -157,6 +187,7 @@ async function carregarFavoritos(lista, mostrarImportacao = true) {
     });
     try {
         const conta = await consultarFavoritosConta();
+        oferecerConfirmacaoEmail(conta);
         if (mostrarImportacao) oferecerImportacao(conta, lista);
         const favoritos = conta ? Array.from(conta.ids, id => [id, undefined]) : Object.entries(lerFavoritos());
         if (!favoritos.length) {
@@ -307,11 +338,7 @@ function criarFormularioAlertaConta(id, conta) {
             corpo.set("consentimento", consentimento.checked ? "1" : "0");
         }
         try {
-            const resposta = await fetch("/api/favoritos", {
-                method: "POST", body: corpo, signal: AbortSignal.timeout(15000),
-            });
-            const dados = await resposta.json();
-            if (!resposta.ok) throw new Error(dados.erro || "Entre novamente para configurar seus alertas.");
+            const dados = await postarAcaoFavoritos(corpo);
             conta.alertas[id] = dados.alerta;
             mostrar(dados.alerta);
             feedback.textContent = acao === "salvar_alerta" ? "Alerta salvo na sua conta." : "Alerta desativado.";
@@ -331,7 +358,9 @@ function criarFormularioAlertaConta(id, conta) {
     }
     formulario.append(rotuloTipo, rotuloAlvo, rotuloConsentimento, salvar, desativar, feedback);
     if (!conta.emailConfirmado) {
-        formulario.append(elemento("p", "", "O envio de e-mails exige a confirmação do endereço da conta."));
+        const link = elemento("a", "acao-secundaria", "Confirme seu e-mail para receber alertas");
+        link.href = "/favoritos#email-alertas";
+        formulario.append(link);
     }
     return formulario;
 }
