@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/autenticacao.php';
 require_once __DIR__ . '/banco.php';
+require_once __DIR__ . '/alertas-preco.php';
 
 function responderFavoritos(int $status, array $dados): void
 {
@@ -34,6 +35,7 @@ function alterarFavoritosConta(PDO $banco, string $usuario, string $acao, array 
         if ($acao === 'remover') {
             $comando = $banco->prepare('DELETE FROM FAVORITO WHERE USUARIO_ID = :usuario AND PRODUTO_ID = CAST(:produto AS DECIMAL(38, 0))');
             $comando->execute(['usuario' => $usuario, 'produto' => $ids[0]]);
+            desativarAlertaPreco($banco, $usuario, $ids[0]);
         } else {
             $comando = $banco->prepare(
                 'INSERT INTO FAVORITO (USUARIO_ID, PRODUTO_ID)
@@ -91,8 +93,20 @@ function atenderFavoritos(): void
         if ($metodo === 'GET') {
             $token = tokenPainel();
             session_write_close();
+            $banco = conectarBanco();
+            $confirmacao = $banco->prepare(
+                'SELECT CASE WHEN EMAIL_CONFIRMADO_EM IS NULL THEN 0 ELSE 1 END FROM USUARIO WHERE ID = :usuario'
+            );
+            $confirmacao->execute(['usuario' => $usuario]);
+            $confirmado = $confirmacao->fetchColumn();
+            if ($confirmado === false) {
+                responderFavoritos(200, ['autenticado' => false]);
+                return;
+            }
             responderFavoritos(200, ['autenticado' => true, 'csrf' => $token,
-                'ids' => consultarIdsFavoritos(conectarBanco(), $usuario)]);
+                'ids' => consultarIdsFavoritos($banco, $usuario),
+                'alertas' => (object) consultarAlertasPreco($banco, $usuario),
+                'email_confirmado' => (int) $confirmado === 1]);
             return;
         }
         if (!tokenPainelValido()) {
@@ -102,6 +116,10 @@ function atenderFavoritos(): void
         session_write_close();
         $acao = $_POST['acao'] ?? null;
         $ids = $_POST['produtos'] ?? null;
+        if (in_array($acao, ['salvar_alerta', 'desativar_alerta'], true)) {
+            atenderAlteracaoAlerta($usuario, $acao);
+            return;
+        }
         if (!in_array($acao, ['salvar', 'remover', 'importar'], true) || !is_array($ids)
             || !array_is_list($ids) || count($ids) < 1 || count($ids) > ($acao === 'importar' ? 30 : 1)) {
             responderFavoritos(400, ['erro' => 'Solicitação inválida.']);
@@ -116,6 +134,9 @@ function atenderFavoritos(): void
         $resultado = alterarFavoritosConta(conectarBanco(), $usuario, $acao, array_unique($ids));
         $status = $resultado['status'];
         unset($resultado['status']);
+        if ($status === 200 && $acao === 'remover') {
+            $resultado['alerta_desativado'] = $ids[0];
+        }
         responderFavoritos($status, $resultado);
     } catch (Throwable) {
         responderFavoritos(503, ['erro' => 'Não foi possível acessar os favoritos. Tente novamente.']);

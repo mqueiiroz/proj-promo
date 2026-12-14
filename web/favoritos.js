@@ -31,13 +31,16 @@ function consultarFavoritosConta() {
     consultaFavoritosConta ??= fetch("/api/favoritos", {
         signal: AbortSignal.timeout(15000),
     }).then(async resposta => {
-        if (!resposta.ok) throw new Error("N?o foi poss?vel acessar os favoritos.");
+        if (!resposta.ok) throw new Error("Não foi possível acessar os favoritos.");
         const dados = await resposta.json();
         if (dados.autenticado === false) return null;
         if (dados.autenticado !== true || !Array.isArray(dados.ids) || typeof dados.csrf !== "string") {
-            throw new Error("N?o foi poss?vel acessar os favoritos.");
+            throw new Error("Não foi possível acessar os favoritos.");
         }
-        return { ids: new Set(dados.ids), csrf: dados.csrf };
+        return {
+            ids: new Set(dados.ids), csrf: dados.csrf,
+            alertas: dados.alertas || {}, emailConfirmado: dados.email_confirmado === true,
+        };
     }).catch(erro => {
         consultaFavoritosConta = null;
         throw erro;
@@ -60,6 +63,9 @@ async function enviarFavoritosConta(conta, acao, ids) {
     const dados = await resposta.json();
     if (!resposta.ok) throw new Error(dados.erro || "Entre novamente para atualizar seus favoritos.");
     conta.ids = new Set(dados.ids);
+    if (dados.alerta_desativado && conta.alertas[dados.alerta_desativado]) {
+        conta.alertas[dados.alerta_desativado].ativo = false;
+    }
 
     return dados;
 }
@@ -85,10 +91,10 @@ function oferecerImportacao(conta, lista) {
             const { ignorados } = await atualizarFavoritosConta(conta, "importar", ids);
             await carregarFavoritos(lista, false);
             estado.textContent = ignorados
-                ? "Alguns produtos n?o puderam ser importados por indisponibilidade ou pelo limite de 30 favoritos."
+                ? "Alguns produtos não puderam ser importados por indisponibilidade ou pelo limite de 30 favoritos."
                 : "Favoritos importados para sua conta.";
         } catch {
-            estado.textContent = "N?o foi poss?vel importar os favoritos.";
+            estado.textContent = "Não foi possível importar os favoritos.";
             botao.disabled = false;
         }
     });
@@ -114,7 +120,7 @@ function criarControleFavorito(id, compacto = false) {
         atualizar(lerEstado());
         botao.disabled = false;
     }).catch(() => {
-        estado.textContent = "N?o foi poss?vel carregar o favorito.";
+        estado.textContent = "Não foi possível carregar o favorito.";
         botao.disabled = false;
     });
     botao.addEventListener("click", async () => {
@@ -131,7 +137,7 @@ function criarControleFavorito(id, compacto = false) {
             estado.textContent = salvo ? "Favorito removido."
                 : (conta ? "Produto salvo na sua conta." : "Produto salvo neste navegador.");
         } catch (erro) {
-            estado.textContent = erro.message || "N?o foi poss?vel atualizar os favoritos.";
+            estado.textContent = erro.message || "Não foi possível atualizar os favoritos.";
         } finally {
             botao.disabled = false;
         }
@@ -190,7 +196,7 @@ async function carregarFavoritos(lista, mostrarImportacao = true) {
     }
 }
 
-function criarFormularioAlerta(id, produto, alvo) {
+function criarFormularioAlertaLocal(id, produto, alvo) {
     if (alvo === undefined) {
         try {
             alvo = lerFavoritos()[id] ?? null;
@@ -206,7 +212,7 @@ function criarFormularioAlerta(id, produto, alvo) {
     const campo = elemento("input", "", "");
     Object.assign(campo, { id: `alvo-${id}`, type: "number", min: "0.01", step: "0.01", required: true, value: alvo ?? "" });
     campo.placeholder = "Preço-alvo em reais";
-    const salvar = elemento("button", "home-botao", "Salvar pre?o-alvo neste navegador");
+    const salvar = elemento("button", "home-botao", "Salvar preço-alvo neste navegador");
     salvar.type = "submit";
     const mostrarAlvo = valor => {
         estado.textContent = valor === null ? "" : `Preço-alvo salvo: ${formatoPreco.format(valor)}`;
@@ -230,6 +236,104 @@ function criarFormularioAlerta(id, produto, alvo) {
     const grupo = elemento("div", "alerta-formulario", "");
     grupo.append(formulario, estado);
     return grupo;
+}
+
+function criarFormularioAlerta(id, produto, alvo, conta) {
+    const grupo = elemento("div", "alerta-formulario", "");
+    const estado = elemento("p", "", "Carregando configuração do alerta…");
+    estado.setAttribute("role", "status");
+    grupo.append(estado);
+    const carregar = async () => {
+        try {
+            const dados = conta ?? await consultarFavoritosConta();
+            grupo.replaceChildren(dados ? criarFormularioAlertaConta(id, dados)
+                : criarFormularioAlertaLocal(id, produto, alvo));
+        } catch {
+            estado.textContent = "Não foi possível carregar a configuração do alerta.";
+        }
+    };
+    carregar();
+    return grupo;
+}
+
+function criarFormularioAlertaConta(id, conta) {
+    const formulario = elemento("form", "favorito-form", "");
+    const rotuloTipo = elemento("label", "", "Regra do alerta");
+    const tipo = elemento("select", "", "");
+    const porAlvo = elemento("option", "", "Preço-alvo");
+    porAlvo.value = "PRECO_ALVO";
+    const qualquerQueda = elemento("option", "", "Qualquer queda");
+    qualquerQueda.value = "QUALQUER_QUEDA";
+    tipo.append(porAlvo, qualquerQueda);
+    rotuloTipo.append(tipo);
+
+    const rotuloAlvo = elemento("label", "", "Preço-alvo em reais");
+    const alvo = elemento("input", "", "");
+    Object.assign(alvo, { type: "number", min: "0.01", max: "99999999.99", step: "0.01" });
+    rotuloAlvo.append(alvo);
+    const consentimento = elemento("input", "", "");
+    Object.assign(consentimento, { type: "checkbox", required: true });
+    const rotuloConsentimento = elemento("label", "", "");
+    rotuloConsentimento.append(consentimento, " Aceito receber e-mails sobre este alerta de preço.");
+
+    const salvar = elemento("button", "home-botao", "Salvar alerta");
+    salvar.type = "submit";
+    const desativar = elemento("button", "acao-secundaria", "Desativar alerta");
+    desativar.type = "button";
+    const feedback = elemento("p", "", "");
+    feedback.setAttribute("role", "status");
+    const atualizarAlvo = () => {
+        const porPreco = tipo.value === "PRECO_ALVO";
+        rotuloAlvo.hidden = !porPreco;
+        alvo.disabled = !porPreco;
+        alvo.required = porPreco;
+    };
+    const mostrar = alerta => {
+        tipo.value = alerta?.tipo ?? "PRECO_ALVO";
+        alvo.value = alerta?.preco_alvo ?? "";
+        consentimento.checked = alerta?.ativo === true;
+        desativar.hidden = alerta?.ativo !== true;
+        atualizarAlvo();
+    };
+    mostrar(conta.alertas[id]);
+    tipo.addEventListener("change", atualizarAlvo);
+
+    const enviar = async acao => {
+        salvar.disabled = desativar.disabled = true;
+        const corpo = new URLSearchParams({ csrf: conta.csrf, acao, produto: id });
+        if (acao === "salvar_alerta") {
+            corpo.set("tipo", tipo.value);
+            if (!alvo.disabled) corpo.set("preco_alvo", alvo.value);
+            corpo.set("consentimento", consentimento.checked ? "1" : "0");
+        }
+        try {
+            const resposta = await fetch("/api/favoritos", {
+                method: "POST", body: corpo, signal: AbortSignal.timeout(15000),
+            });
+            const dados = await resposta.json();
+            if (!resposta.ok) throw new Error(dados.erro || "Entre novamente para configurar seus alertas.");
+            conta.alertas[id] = dados.alerta;
+            mostrar(dados.alerta);
+            feedback.textContent = acao === "salvar_alerta" ? "Alerta salvo na sua conta." : "Alerta desativado.";
+        } catch (erro) {
+            feedback.textContent = erro.message || "Não foi possível atualizar o alerta.";
+        } finally {
+            salvar.disabled = desativar.disabled = false;
+        }
+    };
+    formulario.addEventListener("submit", evento => {
+        evento.preventDefault();
+        enviar("salvar_alerta");
+    });
+    desativar.addEventListener("click", () => enviar("desativar_alerta"));
+    if (!conta.ids.has(String(id))) {
+        formulario.append(elemento("p", "", "Para ativar um alerta, salve o produto nos favoritos."));
+    }
+    formulario.append(rotuloTipo, rotuloAlvo, rotuloConsentimento, salvar, desativar, feedback);
+    if (!conta.emailConfirmado) {
+        formulario.append(elemento("p", "", "O envio de e-mails exige a confirmação do endereço da conta."));
+    }
+    return formulario;
 }
 
 function criarLinhaFavorito(id, alvo, produto, conta) {
@@ -262,7 +366,7 @@ function criarLinhaFavorito(id, alvo, produto, conta) {
         }
     });
     painel.append(titulo, elemento("p", "", "Confira aqui se a última coleta atingiu seu preço-alvo."),
-        criarFormularioAlerta(id, produto, alvo), remover, estado);
+        criarFormularioAlerta(id, produto, alvo, conta), remover, estado);
     linha.append(card, painel);
     return linha;
 }
