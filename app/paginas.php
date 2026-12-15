@@ -89,7 +89,8 @@ abrirPagina($titulos[$caminho], $caminho, $scripts, $autenticado, $produtoMeta ?
     </section>
     <section class="painel-claro">
         <h2>Exclusão da conta e cópias de segurança</h2>
-        <p>Para excluir sua conta, abra <a href="/conta">Minha conta</a>, escolha <strong>Excluir conta</strong> e confirme com sua senha. A exclusão remove o cadastro do banco ativo e encerra o acesso à conta.</p>
+        <p>As montagens salvas na conta guardam o nome e os itens selecionados. O rascunho de visitante fica no navegador. Quem recebe um link de compartilhamento pode consultar o nome, os itens e os preços atuais da montagem.</p>
+        <p>Para excluir sua conta, abra <a href="/conta">Minha conta</a>, escolha <strong>Excluir conta</strong> e confirme com sua senha. A exclusão remove o cadastro e as montagens vinculadas à conta do banco ativo e encerra o acesso à conta.</p>
         <p>Cópias de segurança anteriores à exclusão podem conter o cadastro até que essas cópias sejam removidas. Os backups servem à recuperação do serviço. Favoritos e preços-alvo salvos no navegador podem ser removidos na tela de favoritos ou nas configurações do navegador.</p>
     </section>
     <section class="painel-claro">

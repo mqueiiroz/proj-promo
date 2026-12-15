@@ -11,6 +11,25 @@ if ($caminho === '/api/favoritos') {
     return true;
 }
 
+if ($caminho === '/api/montagens') {
+    require __DIR__ . '/montagens-api.php';
+    return true;
+}
+
+if ($caminho === '/montar-pc' || preg_match('~\A/montar-pc/([0-9a-f]{32})\z~', $caminho ?? '', $partesMontagem)) {
+    require_once __DIR__ . '/limite-publico.php';
+    if (!limitarRequisicoesPublicas('paginas', 60)) {
+        return true;
+    }
+    header('Content-Type: text/html; charset=UTF-8');
+    header("Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' https://images.kabum.com.br; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'");
+    require_once __DIR__ . '/autenticacao.php';
+    $autenticado = sessaoAtivaNaNavegacao();
+    $tokenMontagem = $partesMontagem[1] ?? '';
+    require __DIR__ . '/montagem-pagina.php';
+    return true;
+}
+
 if (in_array($caminho, ['/alertas/cancelar', '/alertas/confirmar-email'], true)) {
     require __DIR__ . '/links-alertas.php';
     return true;
@@ -114,6 +133,7 @@ if ($caminho === '/api/produtos') {
 if (in_array($caminho, [
     '/app.js', '/tema.js', '/style.css', '/home.css', '/compartilhar.png', '/radar.svg', '/hardware.svg', '/api/produtos.php', '/api/produto.php',
     '/produto.js', '/explorar.js', '/favoritos.js', '/metricas.js', '/paginas.css', '/vendor/chart.umd.min.js', '/fonts/InterVariable.woff2',
+    '/montagem.js', '/montagem-exportar.js',
 ], true)) {
     return false; // O servidor entrega o arquivo estático ou executa o endpoint PHP.
 }

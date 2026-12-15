@@ -51,11 +51,15 @@ Abra **Ofertas** para buscar produtos e selecione o título de um card para ver 
 
 Para administrar o site, consulte o [guia do painel](docs/GUIA-DO-PAINEL.md).
 
+Em **Montar PC**, escolha as peças da sua montagem por categoria. O rascunho fica no navegador e usuários conectados podem salvar uma montagem na conta. Compartilhe um link com preços atualizados ou baixe a cotação em PNG ou PDF. Para habilitar o montador, aplique a [migração PostgreSQL](docs/12_criar_montagens_postgresql.sql) ou a [migração Oracle](docs/13_criar_montagens_oracle.sql) no banco do site.
+
 ## Coleta e testes de integração
 
 O coletor e suas dependências ficam no repositório privado `mqueiiroz/proj-promo-private`, usado pelo Cron Job da Render. Para executar os testes Python deste repositório, instale as dependências do `requirements.txt` do repositório privado, inclua a raiz desse checkout em `PYTHONPATH` e execute `python -m pytest` a partir da raiz do checkout público. Os testes de frontend podem ser executados com `node --test tests/frontend.test.cjs`.
 
 O CT-03 usa PHP CGI com `pdo_pgsql` e cria um esquema descartável na base local `proj_promo`. Defina `CT01_POSTGRES_PASSWORD` para a conta local `postgres` e, se necessário, `CT01_POSTGRES_PORT`. Execute `python -m pytest -q tests/test_ct03.py`. O teste simula a resposta da Brevo e cobre a confirmação do e-mail, a queda, a coleta repetida e o cancelamento pelo link.
+
+O CT-04 usa o mesmo ambiente. Execute `python -m pytest -q tests/test_ct04.py` para conferir as mudanças de preço e estoque no link público e a persistência na conta.
 
 ## 📫 Contribuindo para o Radar Hardware
 
