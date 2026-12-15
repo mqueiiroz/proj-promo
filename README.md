@@ -47,13 +47,15 @@ A partir da raiz do repositório, inicie o servidor PHP.
 php -S 127.0.0.1:8080 -t web app/roteador.php
 ```
 
-Abra **Ofertas** para buscar produtos e selecione o título de um card para ver o histórico. Em **Favoritos**, você encontra os produtos e preços-alvo salvos no navegador. [Abrir o site local](http://127.0.0.1:8080)
+Abra **Ofertas** para buscar produtos e selecione o título de um card para ver o histórico. Sem login, os favoritos e preços-alvo ficam no navegador. Com login, ficam na conta e você pode receber alertas por e-mail após confirmar o endereço. [Abrir o site local](http://127.0.0.1:8080)
 
 Para administrar o site, consulte o [guia do painel](docs/GUIA-DO-PAINEL.md).
 
 ## Coleta e testes de integração
 
 O coletor e suas dependências ficam no repositório privado `mqueiiroz/proj-promo-private`, usado pelo Cron Job da Render. Para executar os testes Python deste repositório, instale as dependências do `requirements.txt` do repositório privado, inclua a raiz desse checkout em `PYTHONPATH` e execute `python -m pytest` a partir da raiz do checkout público. Os testes de frontend podem ser executados com `node --test tests/frontend.test.cjs`.
+
+O CT-03 usa PHP CGI com `pdo_pgsql` e cria um esquema descartável na base local `proj_promo`. Defina `CT01_POSTGRES_PASSWORD` para a conta local `postgres` e, se necessário, `CT01_POSTGRES_PORT`. Execute `python -m pytest -q tests/test_ct03.py`. O teste simula a resposta da Brevo e cobre a confirmação do e-mail, a queda, a coleta repetida e o cancelamento pelo link.
 
 ## 📫 Contribuindo para o Radar Hardware
 
