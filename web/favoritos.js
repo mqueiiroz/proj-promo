@@ -122,6 +122,10 @@ function oferecerConfirmacaoEmail(conta) {
             const dados = await postarAcaoFavoritos(new URLSearchParams({
                 csrf: conta.csrf, acao: "solicitar_confirmacao",
             }));
+            if (dados.email_confirmado) {
+                conta.emailConfirmado = true;
+                botao.hidden = true;
+            }
             estado.textContent = dados.mensagem;
         } catch (erro) {
             estado.textContent = erro.message || "Não foi possível solicitar a confirmação de e-mail.";
@@ -288,8 +292,9 @@ function criarFormularioAlerta(id, produto, alvo, conta) {
 }
 
 function criarFormularioAlertaConta(id, conta) {
-    const formulario = elemento("form", "favorito-form", "");
-    const rotuloTipo = elemento("label", "", "Regra do alerta");
+    const formulario = elemento("form", "favorito-form favorito-form-conta", "");
+    const campos = elemento("div", "alerta-campos", "");
+    const rotuloTipo = elemento("label", "alerta-campo", "Regra do alerta");
     const tipo = elemento("select", "", "");
     const porAlvo = elemento("option", "", "Preço-alvo");
     porAlvo.value = "PRECO_ALVO";
@@ -298,19 +303,21 @@ function criarFormularioAlertaConta(id, conta) {
     tipo.append(porAlvo, qualquerQueda);
     rotuloTipo.append(tipo);
 
-    const rotuloAlvo = elemento("label", "", "Preço-alvo em reais");
+    const rotuloAlvo = elemento("label", "alerta-campo", "Preço-alvo (R$)");
     const alvo = elemento("input", "", "");
     Object.assign(alvo, { type: "number", min: "0.01", max: "99999999.99", step: "0.01" });
     rotuloAlvo.append(alvo);
     const consentimento = elemento("input", "", "");
     Object.assign(consentimento, { type: "checkbox", required: true });
-    const rotuloConsentimento = elemento("label", "", "");
-    rotuloConsentimento.append(consentimento, " Aceito receber e-mails sobre este alerta de preço.");
+    const rotuloConsentimento = elemento("label", "alerta-consentimento", "");
+    rotuloConsentimento.append(consentimento, elemento("span", "", "Aceito receber e-mails sobre este alerta de preço."));
 
     const salvar = elemento("button", "home-botao", "Salvar alerta");
     salvar.type = "submit";
     const desativar = elemento("button", "acao-secundaria", "Desativar alerta");
     desativar.type = "button";
+    const acoes = elemento("div", "alerta-acoes", "");
+    acoes.append(salvar, desativar);
     const feedback = elemento("p", "", "");
     feedback.setAttribute("role", "status");
     const atualizarAlvo = () => {
@@ -356,8 +363,9 @@ function criarFormularioAlertaConta(id, conta) {
     if (!conta.ids.has(String(id))) {
         formulario.append(elemento("p", "", "Para ativar um alerta, salve o produto nos favoritos."));
     }
-    formulario.append(rotuloTipo, rotuloAlvo, rotuloConsentimento, salvar, desativar, feedback);
-    if (!conta.emailConfirmado) {
+    campos.append(rotuloTipo, rotuloAlvo);
+    formulario.append(campos, rotuloConsentimento, acoes, feedback);
+    if (!conta.emailConfirmado && !document.getElementById("email-alertas")) {
         const link = elemento("a", "acao-secundaria", "Confirme seu e-mail para receber alertas");
         link.href = "/favoritos#email-alertas";
         formulario.append(link);
@@ -368,7 +376,7 @@ function criarFormularioAlertaConta(id, conta) {
 function criarLinhaFavorito(id, alvo, produto, conta) {
     const linha = elemento("article", "favorito-linha", "");
     const card = produto ? criarCard(produto) : elemento("div", "painel-claro", `Produto ${id} temporariamente indisponível.`);
-    const painel = elemento("section", "painel-claro", "");
+    const painel = elemento("section", "painel-claro favorito-painel", "");
     const titulo = elemento("h2", "", "Alerta de preço");
     const estado = elemento("p", "", "");
     estado.setAttribute("role", "status");
@@ -392,10 +400,12 @@ function criarLinhaFavorito(id, alvo, produto, conta) {
             }
         } catch {
             estado.textContent = "Não foi possível remover o favorito.";
+            remover.disabled = false;
         }
     });
-    painel.append(titulo, elemento("p", "", "Confira aqui se a última coleta atingiu seu preço-alvo."),
-        criarFormularioAlerta(id, produto, alvo, conta), remover, estado);
+    const rodape = elemento("div", "favorito-rodape", "");
+    rodape.append(remover, estado);
+    painel.append(titulo, criarFormularioAlerta(id, produto, alvo, conta), rodape);
     linha.append(card, painel);
     return linha;
 }

@@ -20,6 +20,16 @@ function consultarIdsFavoritos(PDO $banco, string $usuario): array
     return array_map('strval', $consulta->fetchAll(PDO::FETCH_COLUMN));
 }
 
+function consultarConfirmacaoFavoritos(PDO $banco, string $usuario): ?bool
+{
+    $consulta = $banco->prepare(
+        'SELECT CASE WHEN EMAIL_CONFIRMADO_EM IS NULL THEN 0 ELSE 1 END FROM USUARIO WHERE ID = :usuario'
+    );
+    $consulta->execute(['usuario' => $usuario]);
+    $confirmado = $consulta->fetchColumn();
+    return $confirmado === false ? null : (int) $confirmado === 1;
+}
+
 function alterarFavoritosConta(PDO $banco, string $usuario, string $acao, array $ids): array
 {
     $banco->beginTransaction();
@@ -94,19 +104,15 @@ function atenderFavoritos(): void
             $token = tokenPainel();
             session_write_close();
             $banco = conectarBanco();
-            $confirmacao = $banco->prepare(
-                'SELECT CASE WHEN EMAIL_CONFIRMADO_EM IS NULL THEN 0 ELSE 1 END FROM USUARIO WHERE ID = :usuario'
-            );
-            $confirmacao->execute(['usuario' => $usuario]);
-            $confirmado = $confirmacao->fetchColumn();
-            if ($confirmado === false) {
+            $confirmado = consultarConfirmacaoFavoritos($banco, $usuario);
+            if ($confirmado === null) {
                 responderFavoritos(200, ['autenticado' => false]);
                 return;
             }
             responderFavoritos(200, ['autenticado' => true, 'csrf' => $token,
                 'ids' => consultarIdsFavoritos($banco, $usuario),
                 'alertas' => (object) consultarAlertasPreco($banco, $usuario),
-                'email_confirmado' => (int) $confirmado === 1]);
+                'email_confirmado' => $confirmado]);
             return;
         }
         if (!tokenPainelValido()) {
@@ -116,11 +122,17 @@ function atenderFavoritos(): void
         session_write_close();
         $acao = $_POST['acao'] ?? null;
         if ($acao === 'solicitar_confirmacao') {
-            if (solicitarConfirmacaoEmail(conectarBanco(), $usuario)) {
+            $banco = conectarBanco();
+            if (solicitarConfirmacaoEmail($banco, $usuario)) {
                 responderFavoritos(200, ['mensagem' => 'Pedido registrado. A próxima coleta enviará o link de confirmação.']);
-            } else {
-                responderFavoritos(409, ['erro' => 'Já existe um pedido recente ou seu e-mail foi confirmado.']);
+                return;
             }
+            $confirmado = consultarConfirmacaoFavoritos($banco, $usuario);
+            match ($confirmado) {
+                true => responderFavoritos(200, ['email_confirmado' => true, 'mensagem' => 'Seu e-mail está confirmado.']),
+                false => responderFavoritos(409, ['erro' => 'Já existe um pedido recente. Confira sua caixa de entrada.']),
+                null => responderFavoritos(401, ['erro' => 'Entre novamente para confirmar seu e-mail.']),
+            };
             return;
         }
         $ids = $_POST['produtos'] ?? null;
