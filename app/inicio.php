@@ -6,7 +6,8 @@ abrirPagina('Ofertas de hardware', '/', ['/app.js', '/favoritos.js', '/explorar.
 ?>
     <div class="radar-status" aria-live="polite">
         <div class="resumo"><strong class="indicador-radar">Radar de ofertas</strong><span id="radar-total"></span></div>
-        <div class="resumo"><strong>Última atualização</strong><span id="radar-atualizacao"></span></div>
+        <div class="resumo"><strong>Última verificação</strong><span id="radar-verificacao"></span></div>
+        <div class="resumo"><strong>Última atualização dos dados</strong><span id="radar-atualizacao"></span></div>
     </div>
     <section class="home-destaque">
         <div>

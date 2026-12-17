@@ -64,14 +64,16 @@ function mostrarExploracao() {
     }
 }
 
-function atualizarExploracao(produtos) {
+function atualizarExploracao(produtos, ultimaVerificacao) {
     ofertasExploracao = produtos.map(produto => ({ ...produto, nomeBusca: textoParaBusca(produto.nome) }));
     if (radarTotal) {
         radarTotal.textContent = `${produtos.length} ofertas monitoradas`;
         const recentes = produtos.filter(produto => formatoDataAtualizacao.test(produto.visto_em))
             .sort((a, b) => b.visto_em.localeCompare(a.visto_em));
+        document.getElementById("radar-verificacao").textContent =
+            formatarDataRadar(ultimaVerificacao) ?? "Indisponível";
         document.getElementById("radar-atualizacao").textContent =
-            recentes.length ? criarDataAtualizacao(recentes[0]).textContent : "";
+            formatarDataRadar(recentes[0]?.visto_em) ?? "Indisponível";
         const movimentos = recentes.filter(produto => produto.origem_referencia === "historico" && produto.desconto_pct > 0)
             .slice(0, 3).map(produto => {
                 const bloco = elemento("article", "resumo", "");
@@ -157,7 +159,7 @@ async function carregarProdutos(categoria = "") {
         if (!Array.isArray(dados.produtos)) throw new Error("Resposta inválida");
         if (requisicao.signal.aborted) return;
         renderizarDestaque(dados.produtos[0]);
-        atualizarExploracao(dados.produtos);
+        atualizarExploracao(dados.produtos, dados.ultima_verificacao);
         if (dados.produtos.length === 0) {
             exibirEstadoComponente(estadoOfertas, "vazio", "Nenhuma oferta disponível",
                 categoria

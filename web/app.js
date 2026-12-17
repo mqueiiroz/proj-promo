@@ -40,13 +40,17 @@ function linkExplorarOfertas() {
     return link;
 }
 
-function criarDataAtualizacao(produto) {
-    const data = formatoDataAtualizacao.exec(produto.visto_em);
-    if (!data) return elemento("p", "data-atualizacao", "Data de atualização indisponível");
-
+function formatarDataRadar(valor) {
+    const data = formatoDataAtualizacao.exec(valor);
+    if (!data) return null;
     const [, ano, mes, dia, hora, minuto] = data;
+    return `${dia}/${mes}/${ano} às ${hora}h${minuto} (Manaus)`;
+}
+
+function criarDataAtualizacao(produto) {
+    const data = formatarDataRadar(produto.visto_em);
     return elemento("p", "data-atualizacao",
-        `Última atualização: ${dia}/${mes}/${ano} às ${hora}h${minuto} (Manaus)`);
+        data ? `Última atualização: ${data}` : "Data de atualização indisponível");
 }
 
 function linkSeguro(valor) {

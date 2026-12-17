@@ -117,7 +117,8 @@
 .radar button[aria-pressed="true"] { background: var(--acento); color: var(--sobre-acento); }
 .radar .rotulo { color: var(--acento); font-size: var(--texto-auxiliar); font-weight: 700; text-transform: uppercase; margin: 0 0 8px; }
 .home-destaque > *, .radar .produto, .radar .mensagem, .resumo { background: var(--superficie); border: 1px solid var(--borda); border-radius: var(--raio-painel); }
-.radar-status { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-bottom: 24px; color: var(--texto-suave); }
+.radar-status { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-bottom: 24px; color: var(--texto-suave); }
+@media (max-width: 56rem) { .radar-status { grid-template-columns: 1fr; } }
 .radar-status span { display: block; font-size: var(--texto-auxiliar); margin-top: 8px; }
 .radar-status strong, .radar .link-ver-todas { color: var(--acento); }
 .radar .home-destaque { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; margin-bottom: 24px; }

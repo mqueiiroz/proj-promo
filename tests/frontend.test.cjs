@@ -63,7 +63,7 @@ test('alterna o tema e restaura a preferência em outra página', () => {
     assert.equal(segunda.botao['aria-pressed'], 'false');
 });
 
-async function executar(resposta, falha = false, consultar) {
+async function executar(resposta, falha = false, consultar, radar = {}) {
     const estado = node();
     const produtos = node();
     const destaque = node();
@@ -80,7 +80,7 @@ async function executar(resposta, falha = false, consultar) {
     };
     const contexto = vm.createContext({
         URL, Intl, AbortSignal, AbortController, setTimeout, clearTimeout,
-        document: { createElement: node, getElementById: id => ({ estado, produtos, categoria, destaque, busca, ordem, 'total-ofertas': total, 'mais-ofertas': maisOfertas })[id] },
+        document: { createElement: node, getElementById: id => ({ ...radar, estado, produtos, categoria, destaque, busca, ordem, 'total-ofertas': total, 'mais-ofertas': maisOfertas })[id] },
         fetch: async (url, opcoes) => {
             if (consultar) return consultar(url, opcoes);
             assert.equal(url, '/api/produtos.php');
@@ -93,6 +93,19 @@ async function executar(resposta, falha = false, consultar) {
     await new Promise(resolve => setImmediate(resolve));
     return { estado, produtos, categoria, destaque, contexto, busca, ordem, total, maisOfertas };
 }
+
+test('radar separa a verificação da atualização das ofertas', async () => {
+    const radar = Object.fromEntries(['radar-total', 'radar-verificacao', 'radar-atualizacao',
+        'movimentacoes-lista', 'movimentacoes'].map(id => [id, node()]));
+    const dados = { ultima_verificacao: '2026-12-17 09:01:23',
+        produtos: [{ id: '1', nome: 'SSD', preco: '100', visto_em: '2026-12-17 06:31:03' }] };
+    await executar(dados, false, undefined, radar);
+    assert.equal(radar['radar-verificacao'].textContent, '17/12/2026 às 09h01 (Manaus)');
+    assert.equal(radar['radar-atualizacao'].textContent, '17/12/2026 às 06h31 (Manaus)');
+    await executar({ produtos: [] }, false, undefined, radar);
+    assert.equal(radar['radar-verificacao'].textContent, 'Indisponível');
+    assert.equal(radar['radar-atualizacao'].textContent, 'Indisponível');
+});
 
 test('carrega ofertas em lotes e reinicia a lista após a busca com debounce', async () => {
     const lista = Array.from({ length: 27 }, (_, i) => ({ id: `${i + 1}`, nome: `SSD ${i + 1}`, preco: '100' }));

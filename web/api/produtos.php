@@ -54,7 +54,12 @@ try {
             'precos_recentes' => array_reverse(json_decode($linha['PRECOS_RECENTES'] ?? '[]', true)),
         ];
     }
-    responderApiPublica(['produtos' => $produtos]);
+    $verificacao = $banco->query(
+        "SELECT TO_CHAR(MAX(c.CRIADO_EM), 'YYYY-MM-DD HH24:MI:SS')
+         FROM LOG_COLETA c JOIN LOJA l ON l.ID = c.LOJA_ID
+         WHERE l.ATIVA = 1 AND c.TIPO = 'COLETA_OK'"
+    )->fetchColumn();
+    responderApiPublica(['produtos' => $produtos, 'ultima_verificacao' => $verificacao ?: null]);
 } catch (Throwable $erro) {
     http_response_code(503);
     echo json_encode(['erro' => 'Não foi possível carregar os produtos. Tente novamente mais tarde.'], JSON_UNESCAPED_UNICODE);
