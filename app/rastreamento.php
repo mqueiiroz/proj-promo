@@ -18,7 +18,7 @@ ini_set('display_errors', '0');
 require __DIR__ . '/banco.php';
 require_once __DIR__ . '/produto-url.php';
 
-$rotas = ['/', '/explorar', '/sobre', '/privacidade'];
+$rotas = ['/', '/explorar', '/cupons', '/sobre', '/privacidade'];
 try {
     $produtos = conectarBanco()->query(
         'SELECT p.ID, p.NOME FROM PRODUTO p JOIN LOJA l ON l.ID = p.LOJA_ID

@@ -15,6 +15,12 @@ try {
         }
         $banco->exec($sql);
     }
+    $cupons = file_get_contents(dirname(__DIR__) . '/docs/14_cupons_postgresql.sql');
+    if ($cupons === false) throw new RuntimeException('Migração de cupons indisponível.');
+    $banco->exec($cupons);
+    $awin = file_get_contents(dirname(__DIR__) . '/docs/16_cupons_awin_postgresql.sql');
+    if ($awin === false) throw new RuntimeException('Migração da Awin indisponível.');
+    $banco->exec($awin);
     $banco->commit();
     $sqlContas = file_get_contents(dirname(__DIR__) . '/docs/06_preparar_contas_publicas_postgresql.sql');
     if ($sqlContas === false) {

@@ -14,7 +14,7 @@ function abrirPagina(string $titulo, string $pagina, array $scripts = [], bool $
 {
     $inicio = $pagina === '/';
     $estilos = $inicio ? ['/style.css', '/home.css'] : ['/style.css', '/home.css', '/paginas.css'];
-    $links = ['/' => 'Início', '/explorar' => 'Ofertas', '/montar-pc' => 'Montar PC', '/favoritos' => 'Favoritos'];
+    $links = ['/' => 'Início', '/explorar' => 'Ofertas', '/cupons' => 'Cupons', '/montar-pc' => 'Montar PC', '/favoritos' => 'Favoritos'];
     $paginaAtiva = match ($pagina) {
         '/produto', '/comparador', '/comparacao' => '/explorar',
         default => $pagina,

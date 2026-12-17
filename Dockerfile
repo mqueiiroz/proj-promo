@@ -17,6 +17,8 @@ COPY deploy/migrar-metricas.php /var/www/deploy/migrar-metricas.php
 COPY docs/05_criar_metricas_diarias.sql /var/www/docs/05_criar_metricas_diarias.sql
 COPY docs/06_preparar_contas_publicas_postgresql.sql /var/www/docs/06_preparar_contas_publicas_postgresql.sql
 
+COPY docs/14_cupons_postgresql.sql /var/www/docs/14_cupons_postgresql.sql
+COPY docs/16_cupons_awin_postgresql.sql /var/www/docs/16_cupons_awin_postgresql.sql
 EXPOSE 10000
 
 CMD ["sh", "-c", "php /var/www/deploy/migrar-metricas.php && exec apache2-foreground"]

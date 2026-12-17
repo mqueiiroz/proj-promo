@@ -38,3 +38,16 @@
 1. **10h**. O coletor cadastra o Ryzen por **R$ 1.059,99**. A fonte é **Coleta local**, aparece o evento **Produto novo** e o primeiro preço entra no histórico.
 2. **10h15**. O coletor lê o mesmo preço. **Última coleta** passa para **10h15**, aparece **Coleta concluída** com o nome do produto e o histórico mantém um ponto.
 3. **10h30**. O preço cai para **R$ 999,99** e fica abaixo do preço original. **Promoção desde** passa para **10h30**, aparece **Preço alterado** e o novo valor entra no histórico.
+
+## Cupons
+
+Em **Painel → Cupons**, selecione a loja, informe o código exatamente como foi recebido e escolha desconto percentual ou em reais. Use horários de Manaus. Ao salvar, o painel registra a última conferência. Um cupom com início futuro fica agendado. A validade termina no minuto indicado.
+
+Antes de divulgar, consulte as regras da loja.
+
+- A [KaBuM! na Awin](https://ui.awin.com/merchant-profile/17729) permite apenas códigos enviados pela rede. O site inclui o aviso obrigatório de disponibilidade do lote.
+- Na [Terabyte](https://www.terabyteshop.com.br/site/regras-programa-de-parceiros), use o link oficial de parceiro. Por padrão, pedidos com cupom não geram comissão, salvo autorização específica para o código.
+
+Escolha a categoria e a compra mínima para limitar a exibição nas páginas de produtos. Escreva condições adicionais, como primeira compra, no campo de restrições. O site mostra esse texto ao visitante e a loja valida a elegibilidade no carrinho.
+
+Confira o resultado em **Cupons** e em um produto compatível. O painel conta separadamente as cópias concluídas e os acessos pelo botão da loja. Esses números representam ações, não vendas. Se o lote acabar antes do prazo, clique em **Desativar**. Para reutilizar o código, edite o cadastro e confira novamente a validade.

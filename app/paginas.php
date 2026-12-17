@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 require __DIR__ . '/layout.php';
 $titulos = [
+    '/cupons' => 'Cupons de desconto',
     '/explorar' => 'Explorar ofertas', '/favoritos' => 'Favoritos e alertas',
     '/sobre' => 'Como funciona', '/privacidade' => 'Política de privacidade',
     '/recuperar-senha' => 'Recuperar senha',
@@ -10,16 +11,31 @@ $titulos = [
     '/produto' => $nomeProduto ?? 'Detalhes do produto',
 ];
 $scripts = match ($caminho) {
+    '/cupons' => ['/cupons.js', '/metricas.js'],
     '/explorar', '/comparador' => ['/app.js', '/favoritos.js', '/explorar.js', '/metricas.js'],
     '/favoritos' => ['/app.js', '/favoritos.js', '/metricas.js'],
-    '/produto' => ['/app.js', '/favoritos.js', '/produto.js', '/metricas.js'],
+    '/produto' => ['/app.js', '/favoritos.js', '/produto.js', '/cupons.js', '/metricas.js'],
     '/comparacao' => ['/app.js', '/produto.js', '/metricas.js'],
     '/sobre', '/privacidade' => ['/metricas.js'],
     default => [],
 };
 abrirPagina($titulos[$caminho], $caminho, $scripts, $autenticado, $produtoMeta ?? null);
 ?>
-<?php if (in_array($caminho, ['/explorar', '/comparador'], true)): ?>
+<?php if ($caminho === '/cupons'): ?>
+    <div class="cabecalho-pagina">
+        <p class="rotulo">Cupons</p>
+        <h1>Cupons de desconto</h1>
+        <p>Copie o código e aplique no carrinho da loja. Horários de Manaus.</p>
+    </div>
+    <div class="painel-claro filtros-cupons">
+        <label>Loja<select id="cupom-loja"><option value="">Todas as lojas</option></select></label>
+        <label>Validade<select id="cupom-validade"><option value="">Todos os ativos</option>
+            <option value="1">Vencem em até 24 horas</option><option value="7">Vencem em até 7 dias</option>
+        </select></label>
+    </div>
+    <div id="cupons"><p role="status">Carregando cupons…</p></div>
+    <noscript>Ative o JavaScript para consultar os cupons.</noscript>
+<?php elseif (in_array($caminho, ['/explorar', '/comparador'], true)): ?>
     <?php $comparadorCatalogo = $caminho === '/comparador'; $historicoCatalogo = ($_GET['modo'] ?? '') === 'historico'; ?>
     <div class="cabecalho-pagina">
         <p class="rotulo"><?= $comparadorCatalogo ? 'Comparador' : ($historicoCatalogo ? 'Histórico' : 'Catálogo') ?></p>

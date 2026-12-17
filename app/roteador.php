@@ -6,6 +6,11 @@ $caminho = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
 header('X-Content-Type-Options: nosniff');
 header('Cache-Control: no-store');
 
+if ($caminho === '/api/cupons') {
+    require __DIR__ . '/cupons-api.php';
+    return true;
+}
+
 if ($caminho === '/api/favoritos') {
     require __DIR__ . '/favoritos.php';
     return true;
@@ -58,7 +63,7 @@ if ($caminho === '/produto.html') {
     $idProduto = $partes[1];
 }
 $home = in_array($caminho, ['/', '/index.html'], true);
-if ($home || in_array($caminho, ['/explorar', '/comparador', '/produto.html'], true) || $idProduto !== null) {
+if ($home || in_array($caminho, ['/cupons', '/explorar', '/comparador', '/produto.html'], true) || $idProduto !== null) {
     require_once __DIR__ . '/limite-publico.php';
     if (!limitarRequisicoesPublicas('paginas', 60)) {
         return true;
@@ -108,7 +113,7 @@ if (is_string($idProduto) && preg_match('/\A[1-9][0-9]{0,37}\z/', $idProduto)) {
     }
 }
 
-if ($home || isset($urlProduto) || in_array($caminho, ['/explorar', '/comparador', '/favoritos', '/sobre', '/privacidade', '/recuperar-senha'], true)) {
+if ($home || isset($urlProduto) || in_array($caminho, ['/cupons', '/explorar', '/comparador', '/favoritos', '/sobre', '/privacidade', '/recuperar-senha'], true)) {
     header('Content-Type: text/html; charset=UTF-8');
     $cacheSegundos = match ($caminho) {
         '/', '/index.html', '/explorar', '/comparador', '/produto', '/comparacao' => 300,
@@ -133,7 +138,7 @@ if ($caminho === '/api/produtos') {
 if (in_array($caminho, [
     '/app.js', '/tema.js', '/style.css', '/home.css', '/compartilhar.png', '/radar.svg', '/hardware.svg', '/api/produtos.php', '/api/produto.php',
     '/produto.js', '/explorar.js', '/favoritos.js', '/metricas.js', '/paginas.css', '/vendor/chart.umd.min.js', '/fonts/InterVariable.woff2',
-    '/montagem.js', '/montagem-exportar.js',
+    '/montagem.js', '/montagem-exportar.js', '/cupons.js',
 ], true)) {
     return false; // O servidor entrega o arquivo estático ou executa o endpoint PHP.
 }

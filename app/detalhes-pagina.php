@@ -15,6 +15,7 @@
         </div>
     </div>
     <div id="estado-produto" class="mensagem" role="status">Carregando produto…</div>
+    <div id="cupons" data-produto="<?= htmlspecialchars((string)$idProduto, ENT_QUOTES, 'UTF-8') ?>" hidden></div>
     <section id="historico" class="historico painel-claro" hidden>
         <div class="historico-topo">
             <h2>Histórico de preços</h2>
