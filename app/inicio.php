@@ -11,7 +11,14 @@ abrirPagina('Ofertas de hardware', '/', ['/app.js', '/favoritos.js', '/explorar.
     </div>
     <section class="home-destaque">
         <div>
-            <img class="radar-hero" src="/radar.svg" width="72" height="72" alt="">
+            <svg class="radar-hero" width="72" height="72" viewBox="0 0 40 40" aria-hidden="true"
+                 fill="none" stroke="#22C55E" stroke-width="1.5">
+                <circle cx="20" cy="20" r="18" opacity=".5"/>
+                <circle cx="20" cy="20" r="12"/>
+                <circle cx="20" cy="20" r="6"/>
+                <circle class="radar-ponto" cx="20" cy="10" r="2.5" fill="#22C55E" stroke="none"/>
+                <line class="radar-agulha" x1="20" y1="20" x2="20" y2="2" stroke-width="3" stroke-linecap="round"/>
+            </svg>
             <p class="rotulo">Inteligência de preços</p>
             <h1>Seu próximo upgrade <em>começa com o preço certo.</em></h1>
             <p>Compare lojas, acompanhe o histórico e descubra boas ofertas.</p>

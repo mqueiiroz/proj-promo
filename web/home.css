@@ -219,7 +219,9 @@
 .resumo { padding: 20px; min-width: 0; }
 .resumo h3, .resumo .data-atualizacao { margin: 8px 0 0; }
 
-.radar-hero { animation: giro-radar 4s linear infinite; }
+.radar-agulha, .radar-ponto { transform-box: view-box; transform-origin: center; }
+.radar-agulha { animation: giro-radar 4s linear infinite; }
+.radar-ponto { animation: giro-radar 12s linear infinite reverse; }
 .indicador-radar::before {
     display: inline-block;
     width: .55em;
@@ -251,7 +253,7 @@
 @keyframes aparecer { from { opacity: 0; } to { opacity: 1; } }
 
 @media (prefers-reduced-motion: reduce) {
-    .radar :is(.radar-hero, .skeleton-oferta, .mini-historico, #grafico), .indicador-radar::before { animation: none; }
+    .radar :is(.radar-agulha, .radar-ponto, .skeleton-oferta, .mini-historico, #grafico), .indicador-radar::before { animation: none; }
     .radar :is(.home-botao, .botao-secundario, .produtos .produto) { transition: none; }
     .favorito-compacto span:not(:empty), .radar .dialogo-alerta[open] { animation: none; }
 }
