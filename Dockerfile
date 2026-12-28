@@ -21,6 +21,7 @@ COPY docs/06_preparar_contas_publicas_postgresql.sql /var/www/docs/06_preparar_c
 COPY docs/14_cupons_postgresql.sql /var/www/docs/14_cupons_postgresql.sql
 COPY docs/16_cupons_awin_postgresql.sql /var/www/docs/16_cupons_awin_postgresql.sql
 COPY docs/17_comparacao_postgresql.sql /var/www/docs/17_comparacao_postgresql.sql
+COPY docs/19_indices_log_coleta_postgresql.sql /var/www/docs/19_indices_log_coleta_postgresql.sql
 EXPOSE 10000
 
 CMD ["sh", "-c", "php /var/www/deploy/migrar-metricas.php && exec apache2-foreground"]

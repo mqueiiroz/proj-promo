@@ -31,6 +31,8 @@ try {
     aplicarSql($banco, '17_comparacao_postgresql.sql');
     $etapa = 'promocoes';
     aplicarSql($banco, '04_atualizar_view_promocoes.sql');
+    $etapa = 'indices_log';
+    aplicarSql($banco, '19_indices_log_coleta_postgresql.sql');
     $etapa = 'commit';
     $banco->commit();
     $etapa = 'contas';
