@@ -2,6 +2,9 @@ name: Radar Hardware
 on: [push, pull_request, workflow_dispatch]
 permissions:
   contents: read
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   site:
@@ -26,6 +29,9 @@ jobs:
         run: node --test tests/*.test.cjs
       - name: Verificar fluxos no Chromium
         run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends php-cli
+          php -v
           npm install --prefix "$RUNNER_TEMP/browser" --ignore-scripts playwright@1.56.1
           "$RUNNER_TEMP/browser/node_modules/.bin/playwright" install --with-deps chromium
           NODE_PATH="$RUNNER_TEMP/browser/node_modules" node --test tests/browser/*.test.cjs
@@ -35,6 +41,7 @@ jobs:
         run: |
           docker run --rm radar-ci sh -ec 'find /var/www -name "*.php" -exec php -l {} + && php -r "require \"/var/www/app/cupons.php\";"'
           docker run --rm -v "$PWD/tests:/var/www/tests:ro" radar-ci php /var/www/tests/cupons-hardware.php
+          docker run --rm -v "$PWD/tests:/var/www/tests:ro" radar-ci php /var/www/tests/vinculos-painel.php
       - name: Validar migrações e inicialização repetida
         env:
           PGPASSWORD: radar_ci
@@ -50,6 +57,7 @@ jobs:
     needs: site
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'mqueiiroz/proj-promo'
     runs-on: ubuntu-24.04
+    timeout-minutes: 25
     permissions: {}
     steps:
       - name: Verificar integração privada do commit publicado

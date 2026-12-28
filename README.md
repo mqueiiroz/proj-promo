@@ -63,7 +63,7 @@ O CT-04 usa o mesmo ambiente. Execute `python -m pytest -q tests/test_ct04.py` p
 
 ### Verificações antes de publicar
 
-Execute também `php tests/cupons-hardware.php`. O [workflow do site](.github/workflows/ci.yml) testa a interface, constrói a imagem, carrega os módulos PHP de cupons e aplica duas vezes as migrações em um PostgreSQL descartável. O Docker inclui a [visão de promoções](docs/04_atualizar_view_promocoes.sql). Em instalações manuais existentes, aplique essa atualização no Oracle ou PostgreSQL.
+Execute também `php tests/cupons-hardware.php` e `php -d extension=pdo_sqlite tests/vinculos-painel.php`. O [workflow do site](.github/workflows/ci.yml) testa a interface, valida os fluxos no Chromium com `php-cli`, constrói a imagem, carrega os módulos PHP de cupons e vínculos e aplica duas vezes as migrações em um PostgreSQL descartável. As atualizações semanais de Actions e da imagem base Docker são acompanhadas pelo [Dependabot](.github/dependabot.yml). O Docker inclui a [visão de promoções](docs/04_atualizar_view_promocoes.sql). Em instalações manuais existentes, aplique essa atualização no Oracle ou PostgreSQL.
 
 O workflow privado de integração testa o site com SQLite e PostgreSQL. Publique primeiro o workflow privado. Para integrar os repositórios, configure o segredo de Actions `RADAR_INTEGRACAO_TOKEN` no site, com permissão de leitura e escrita de Actions limitada ao coletor. Após um push em `main`, a CI do site solicita e aguarda o teste daquele commit. O resumo privado registra os dois commits. Sem esse segredo, a CI pública avisa que a integração está pendente. Nesse caso, execute o workflow privado manualmente com `site_sha` e confira seu resultado antes de publicar.
 
