@@ -79,11 +79,11 @@ async function executar(resposta, falha = false, consultar, radar = {}) {
         },
     };
     const contexto = vm.createContext({
-        URL, Intl, AbortSignal, AbortController, setTimeout, clearTimeout,
+        URL, URLSearchParams, Intl, AbortSignal, AbortController, setTimeout, clearTimeout,
         document: { createElement: node, getElementById: id => ({ ...radar, estado, produtos, categoria, destaque, busca, ordem, 'total-ofertas': total, 'mais-ofertas': maisOfertas })[id] },
         fetch: async (url, opcoes) => {
             if (consultar) return consultar(url, opcoes);
-            assert.equal(url, '/api/produtos.php');
+            assert.equal(url, '/api/produtos.php?page=1' + (radar['radar-total'] ? '&home=1' : ''));
             if (falha) throw new Error('Falha de rede');
             return { ok: true, json: async () => resposta };
         },
@@ -97,7 +97,7 @@ async function executar(resposta, falha = false, consultar, radar = {}) {
 test('radar separa a verificação da atualização das ofertas', async () => {
     const radar = Object.fromEntries(['radar-total', 'radar-verificacao', 'radar-atualizacao',
         'movimentacoes-lista', 'movimentacoes'].map(id => [id, node()]));
-    const dados = { ultima_verificacao: '2026-12-17 09:01:23',
+    const dados = { atualizacao: '2026-12-17 06:31:03', ultima_verificacao: '2026-12-17 09:01:23',
         produtos: [{ id: '1', nome: 'SSD', preco: '100', visto_em: '2026-12-17 06:31:03' }] };
     await executar(dados, false, undefined, radar);
     assert.equal(radar['radar-verificacao'].textContent, '17/12/2026 às 09h01 (Manaus)');
@@ -109,11 +109,18 @@ test('radar separa a verificação da atualização das ofertas', async () => {
 
 test('carrega ofertas em lotes e reinicia a lista após a busca com debounce', async () => {
     const lista = Array.from({ length: 27 }, (_, i) => ({ id: `${i + 1}`, nome: `SSD ${i + 1}`, preco: '100' }));
-    const { produtos, maisOfertas, busca, total } = await executar({ produtos: lista });
+    const requisicoes = [];
+    const { produtos, maisOfertas, busca, total } = await executar(null, false, url => {
+        requisicoes.push(url);
+        const params = new URL(url, 'https://localhost').searchParams;
+        const inicio = (Number(params.get('page')) - 1) * 24;
+        const itens = lista.filter(p => p.nome.includes(params.get('busca') || ''));
+        return { ok: true, json: async () => ({ total: itens.length, produtos: itens.slice(inicio, inicio + 24) }) };
+    });
     assert.equal(produtos.children.length, 24);
     assert.equal(maisOfertas.hidden, false);
     const primeiroCard = produtos.children[0];
-    maisOfertas.click();
+    await maisOfertas.click();
     assert.equal(produtos.children.length, 27);
     assert.equal(produtos.children[0], primeiroCard);
     assert.equal(produtos.children[24].querySelector('h2').children[0].focado, true);
@@ -122,20 +129,46 @@ test('carrega ofertas em lotes e reinicia a lista após a busca com debounce', a
     busca.alterar();
     assert.equal(produtos.children.length, 27);
     await new Promise(resolve => setTimeout(resolve, 220));
+    assert.deepEqual(requisicoes, ['/api/produtos.php?page=1', '/api/produtos.php?page=2', '/api/produtos.php?page=1&busca=SSD+2']);
     assert.equal(total.textContent, '9 ofertas');
     assert.equal(produtos.children.length, 9);
 });
 
-test('a home busca sem acentos e ordena o resultado por preço', async () => {
-    const { produtos, busca, ordem, total } = await executar({ produtos: [
-        { nome: 'Memória RAM A', preco: '200' },
-        { nome: 'SSD', preco: '80' },
-        { nome: 'Memória RAM B', preco: '100' },
-    ] });
+test('tentar novamente na página 2 durante o debounce não mistura catálogos', async () => {
+    const urls = [];
+    const { produtos, busca, estado, maisOfertas } = await executar(null, false, url => {
+        urls.push(url);
+        if (url.includes('page=2')) throw new Error('sem rede');
+        const novo = url.includes('busca=SSD');
+        return { ok: true, json: async () => ({
+            total: novo ? 1 : 2, produtos: [{ nome: novo ? 'SSD' : 'CPU', preco: '100' }],
+        }) };
+    });
+    await maisOfertas.click();
+    const repetir = estado.querySelector('button');
+    assert.ok(repetir);
+    busca.value = 'SSD';
+    busca.alterar();
+    await repetir.click();
+    await new Promise(resolve => setTimeout(resolve, 220));
+    assert.deepEqual(urls, ['/api/produtos.php?page=1', '/api/produtos.php?page=2', '/api/produtos.php?page=1&busca=SSD']);
+    assert.equal(produtos.children.length, 1);
+    assert.equal(produtos.children[0].querySelector('h2').textContent, 'SSD');
+});
+
+test('envia busca e ordenação juntas ao servidor', async () => {
+    const { produtos, busca, ordem, total } = await executar(null, false, url => {
+        if (url === '/api/produtos.php?page=1') return { ok: true, json: async () => ({ produtos: [] }) };
+        assert.equal(url, '/api/produtos.php?page=1&busca=memoria&ordem=menor');
+        return { ok: true, json: async () => ({ produtos: [
+            { nome: 'Memória RAM B', preco: '100' },
+            { nome: 'Memória RAM A', preco: '200' },
+        ] }) };
+    });
     busca.value = 'memoria';
     busca.alterar();
     ordem.value = 'menor';
-    ordem.alterar();
+    await ordem.alterar();
     assert.deepEqual(Array.from(produtos.children, card => card.querySelector('h2').textContent),
         ['Memória RAM B', 'Memória RAM A']);
     assert.equal(total.textContent, '2 ofertas');
@@ -160,6 +193,31 @@ test('mostra estado vazio quando a API retorna lista vazia', async () => {
     assert.equal(estado.hidden, false);
     assert.equal(estado.children[0].textContent, 'Nenhuma oferta disponível');
     assert.equal(produtos.children.length, 0);
+});
+
+test('favoritos consulta um lote e preserva a ordem, inclusive com produto ausente', async () => {
+    const { contexto } = await executar({ produtos: [] });
+    const chamadas = [];
+    const lista = node();
+    const estado = node();
+    contexto.document.getElementById = id => ({
+        'estado-favoritos': estado, 'favoritos-lista': lista, 'importar-favoritos': node(),
+    })[id];
+    contexto.localStorage = { getItem: () => '{"1":null,"2":null,"3":null}' };
+    contexto.fetch = async url => {
+        chamadas.push(url);
+        const dados = url === '/api/favoritos' ? { autenticado: false } : {
+            produtos: [{ id: '3', nome: 'SSD' }, { id: '1', nome: 'CPU' }],
+        };
+        return { ok: true, json: async () => dados };
+    };
+    vm.runInContext(codigoFavoritos, contexto);
+    await new Promise(resolve => setImmediate(resolve));
+    assert.deepEqual(chamadas, ['/api/favoritos', '/api/produto.php?ids=1,2,3']);
+    assert.equal(estado.hidden, true);
+    assert.equal(lista.children[0].children[0].querySelector('h2').children[0].textContent, 'CPU');
+    assert.match(lista.children[1].children[0].textContent, /Produto 2 temporariamente indisponível/);
+    assert.equal(lista.children[2].children[0].querySelector('h2').children[0].textContent, 'SSD');
 });
 
 test('o card alterna favoritos no mesmo armazenamento da página de detalhes', async () => {
@@ -226,16 +284,16 @@ test('favorita e desfavorita na conta sem alterar os dados do navegador', async 
 test('filtra pela API, descarta resposta atrasada e exibe preço original e desconto', async () => {
     const pendentes = new Map();
     const { categoria, estado, produtos } = await executar(null, false, (url, { signal }) => {
-        if (url === '/api/produtos.php') return { ok: true, json: async () => ({ produtos: [] }) };
+        if (url === '/api/produtos.php?page=1') return { ok: true, json: async () => ({ produtos: [] }) };
         return new Promise(resolve => pendentes.set(url, { resolve, signal }));
     });
     categoria.value = 'GPU';
     const gpu = categoria.alterar();
     categoria.value = 'SSD';
     const ssd = categoria.alterar();
-    const anterior = pendentes.get('/api/produtos.php?categoria=GPU');
+    const anterior = pendentes.get('/api/produtos.php?page=1&categoria=GPU');
     assert.equal(anterior.signal.aborted, true);
-    pendentes.get('/api/produtos.php?categoria=SSD').resolve({
+    pendentes.get('/api/produtos.php?page=1&categoria=SSD').resolve({
         ok: true,
         json: async () => ({ produtos: [{
             nome: 'SSD de teste', loja: 'Kabum', categoria: 'SSD', preco: '100.00',
@@ -318,6 +376,24 @@ test('exibe a foto da KaBuM e volta ao ícone quando a imagem falha ou vem de ou
     assert.equal(outraOferta.querySelector('.foto-produto').children.length, 0);
     foto.error();
     assert.equal(moldura.children.length, 0);
+});
+
+test('o card Pichau usa o destino direto e somente fotos do CDN da loja', async () => {
+    const url = 'https://www.pichau.com.br/ssd-teste';
+    const foto = 'https://media.pichau.com.br/ssd.jpg';
+    const oferta = { nome: 'SSD', loja: 'Pichau', preco: '100', url, imagem_url: foto,
+        url_afiliado: 'https://www.awin1.com/cread.php?awinmid=17729&awinaffid=123&ued=' + encodeURIComponent('https://www.kabum.com.br/produto/1') };
+    const { produtos } = await executar({ produtos: [
+        { ...oferta, visto_em: '2026-12-24 09:30:00' }, { ...oferta, imagem_url: 'https://images.kabum.com.br/ssd.jpg' },
+    ] });
+    const [primeiro, segundo] = produtos.children;
+    const link = primeiro.querySelector('.acoes-oferta').querySelector('.oferta-loja-link');
+    assert.equal(link.href, url);
+    assert.equal(link.rel, 'noopener noreferrer');
+    assert.equal(primeiro.querySelector('.foto-produto').querySelector('img').src, foto);
+    assert.match(primeiro.querySelector('.data-atualizacao').textContent, /24\/12\/2026 às 09h30 \(Manaus\).*Confirme o preço e o estoque na Pichau/);
+    assert.match(segundo.querySelector('.data-atualizacao').textContent, /Data do último registro indisponível/);
+    assert.equal(segundo.querySelector('.foto-produto').querySelector('img'), null);
 });
 
 test('converte a imagem HTTP do feed da Awin para o CDN HTTPS permitido', async () => {
@@ -425,6 +501,40 @@ test('oferece comparação nos detalhes quando há mais de uma loja', async () =
     }
 });
 
+test('comparação exibe data do último registro para ofertas da Pichau', async () => {
+    const area = node('div');
+    const contexto = vm.createContext({
+        URL, Intl, AbortSignal,
+        window: { location: { href: 'http://localhost/comparador/42/ssd-de-teste' } },
+        document: {
+            addEventListener() {},
+            querySelector: () => null,
+            getElementById: id => id === 'comparacao-produto' ? area : { ...node(), hidden: id !== 'estado-produto' },
+            createElement: node,
+        },
+        fetch: async () => ({ ok: true, json: async () => ({
+            produto: { nome: 'SSD', loja: 'Kabum', categoria: 'SSD', preco: '200.00', disponivel: true,
+                url: 'https://www.kabum.com.br/produto/42' },
+            historico: [],
+            ofertas: [
+                { loja: 'Pichau', preco: '180.00', url: 'https://www.pichau.com.br/ssd-teste',
+                    url_afiliado: null, visto_em: '2026-12-24 09:30:00' },
+                { loja: 'Kabum', preco: '200.00', url: 'https://www.kabum.com.br/produto/42',
+                    url_afiliado: null, visto_em: '2026-12-24 10:00:00' },
+            ],
+        }) }),
+    });
+    vm.runInContext(codigo, contexto);
+    await vm.runInContext(codigoProduto, contexto);
+    const lista = area.children.find(item => item.tag === 'section' && item.querySelector('.comparacao-lista'))
+        .querySelector('.comparacao-lista');
+    const [pichau, kabum] = lista.children;
+    assert.equal(pichau.querySelector('.rotulo').textContent, 'Menor preço registrado');
+    assert.match(pichau.querySelector('.data-atualizacao').textContent, /24\/12\/2026 às 09h30 \(Manaus\).*Confirme o preço e o estoque na Pichau/);
+    assert.equal(kabum.querySelector('.rotulo').textContent, 'Preço registrado');
+    assert.equal(kabum.querySelector('.data-atualizacao'), null);
+});
+
 test('preenche o gráfico e a tabela com os preços registrados e mantém o link da loja', async () => {
     const { elementos, graficos } = await executarDetalhe([
         { data: '2026-11-16 08:00:00', preco: '225.99' },
@@ -433,6 +543,7 @@ test('preenche o gráfico e a tabela com os preços registrados e mantém o link
     const [titulo, grade] = elementos.detalhes.children;
     assert.equal(titulo.children[1].tag, 'h1');
     const acoes = grade.children[1].querySelector('.acoes');
+    assert.equal(grade.children[1].querySelector('.categoria').textContent, 'Preço nesta loja');
     assert.equal(acoes.children[0].href, 'https://www.kabum.com.br/produto/42');
     assert.match(elementos['estatisticas-historico'].textContent, /200,05/);
     const pontos = graficos[0].configuracao.data.datasets[0].data;

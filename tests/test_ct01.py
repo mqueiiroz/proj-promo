@@ -282,7 +282,9 @@ def test_ct05_cupons(aplicacao):
     por_produto = api + "?produto=1"
     lista = app.requisitar(api).json()
     assert lista["cupons"][0]["CODIGO"] == "CT05"
-    assert lista["cupons"] == app.requisitar(por_produto).json()["cupons"]
+    associado = app.requisitar(por_produto).json()["cupons"][0]
+    assert associado.pop("ESTIMATIVA") == {"preco": 1899, "economia": 189.9, "total": 1709.1}
+    assert lista["cupons"] == [associado]
     cliques = json.loads(executar([app.node, str(SUPORTE / "ct05.cjs"), str(app.pasta / "web/cupons.js")],
                                   input=json.dumps(lista).encode()))
     assert [c["tipo"] for c in cliques] == ["copiar", "loja"]
@@ -326,11 +328,12 @@ def test_cadastro_publico_nao_concede_acesso_administrativo(aplicacao):
         assert pagina_publica.cabecalhos["Cache-Control"] == "private, no-store"
         assert pagina_publica.cabecalhos["Vary"] == "Cookie"
     assert app.cookie == sessao
-    for caminho in ("/painel", "/painel?secao=produtos", "/painel?secao=metricas"):
+    for caminho in ("/painel", "/painel?secao=produtos", "/painel?secao=metricas", "/painel?secao=cupons"):
         assert app.requisitar(caminho).status == 403
 
     pagina = app.requisitar("/conta")
     token = re.search(r'name="csrf" value="([0-9a-f]{64})"', pagina.texto)[1]
+    assert app.requisitar("/painel?secao=cupons", {"csrf": token, "acao": "classificar"}).status == 403
     assert app.requisitar("/logout", {"csrf": token}).status == 303
     assert app.requisitar("/painel").status == 303
 
@@ -547,8 +550,20 @@ def test_metricas_publicas_somam_eventos_e_exigem_login_para_consulta(aplicacao)
 
 def test_limites_de_requisicoes_publicas(aplicacao):
     app = aplicacao
-    for tentativa in range(60):
-        assert app.requisitar("/" if tentativa % 2 == 0 else "/explorar").status == 200
+
+    def aproximar_do_limite(grupo, total):
+        # A primeira chamada cria o contador real no diretório isolado do teste.
+        # Exercite o limite sem depender da duração de 180 processos CGI.
+        arquivo, = (app.pasta / "logs").glob(f"limite-publico-{grupo}-*.json")
+        registros = json.loads(arquivo.read_text())
+        registro, = registros.values()
+        assert registro["total"] == 1
+        registro["total"] = total - 1
+        arquivo.write_text(json.dumps(registros))
+
+    assert app.requisitar("/").status == 200
+    aproximar_do_limite("paginas", 60)
+    assert app.requisitar("/explorar").status == 200
     bloqueio = app.requisitar(
         "/explorar", cabecalhos={"HTTP_CF_CONNECTING_IP": "192.0.2.20"}
     )
@@ -561,9 +576,9 @@ def test_limites_de_requisicoes_publicas(aplicacao):
 
     app.ambiente_php["RENDER"] = "true"
     visitante = {"HTTP_CF_CONNECTING_IP": "192.0.2.30"}
-    for tentativa in range(120):
-        rota, status = ("/api/produtos.php", 200) if tentativa % 2 == 0 else ("/api/produto.php?id=1", 404)
-        assert app.requisitar(rota, cabecalhos=visitante).status == status
+    assert app.requisitar("/api/produtos.php", cabecalhos=visitante).status == 200
+    aproximar_do_limite("api", 120)
+    assert app.requisitar("/api/produto.php?id=1", cabecalhos=visitante).status == 404
     bloqueio = app.requisitar("/api/produtos", cabecalhos={
         **visitante, "HTTP_X_FORWARDED_FOR": "192.0.2.40"
     })

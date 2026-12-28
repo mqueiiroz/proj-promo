@@ -29,7 +29,7 @@ function abrirPagina(string $titulo, string $pagina, array $scripts = [], bool $
     <link rel="icon" type="image/svg+xml" sizes="any" href="<?= htmlspecialchars(urlAsset('/radar.svg'), ENT_QUOTES, 'UTF-8') ?>">
     <?php imprimirMetadados($titulo, $pagina, $produtoMeta); ?>
     <?php if ($inicio): ?>
-        <link rel="preload" href="/api/produtos.php" as="fetch" crossorigin>
+        <link rel="preload" href="/api/produtos.php?page=1&amp;home=1" as="fetch" crossorigin>
     <?php elseif (isset($produtoMeta['id'])): ?>
         <link rel="preload" href="/api/produto.php?id=<?= htmlspecialchars($produtoMeta['id'], ENT_QUOTES, 'UTF-8') ?>&amp;comparar=1" as="fetch" crossorigin>
     <?php endif; ?>

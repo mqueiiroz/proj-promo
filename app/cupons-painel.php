@@ -31,7 +31,7 @@ $rota = '/painel?secao=cupons';
             <option value="valor" <?= $valor('tipo_desconto') === 'valor' ? 'selected' : '' ?>>Valor fixo (R$)</option></select></label>
         <label>Desconto<input type="number" name="valor" min="0.01" step="0.01" required value="<?= $esc($valor('valor')) ?>"></label>
         <label>Categoria<select name="categoria"><option value="">Todas as categorias</option>
-            <?php foreach ($categorias as $cat): ?><option <?= $valor('categoria') === $cat ? 'selected' : '' ?>><?= $esc($cat) ?></option><?php endforeach; ?>
+            <?php foreach ($categorias as $cat): ?><option value="<?= $esc($cat) ?>" <?= $valor('categoria') === $cat ? 'selected' : '' ?>><?= $esc(CATEGORIAS_CUPOM[$cat] ?? $cat) ?></option><?php endforeach; ?>
         </select></label>
         <label>Compra mínima (R$)<input type="number" name="preco_minimo" min="0" step="0.01" required value="<?= $esc($valor('preco_minimo', 0)) ?>"></label>
         <label>Início<input type="datetime-local" name="valido_de" required value="<?= $esc($valor('valido_de', $data($edicao['INICIO'] ?? agoraCupom()))) ?>"></label>
@@ -53,6 +53,24 @@ $rota = '/painel?secao=cupons';
 ?>
 <article class="painel-claro">
     <h3><?= $esc($c['LOJA'].' · '.$c['CODIGO']) ?> · <?= isset($c['AWIN_ID']) ? 'Awin' : 'Manual' ?></h3>
+    <p><?= $esc($c['DESCRICAO']) ?></p>
+    <p><?= $esc(implode(' · ', $c['ROTULOS']) ?: 'Oculto no site · Revisar categoria') ?></p>
+    <?php if (isset($c['AWIN_ID'])): ?>
+        <details><summary>Condições da Awin</summary><p><?= $esc($c['CONDICOES']) ?></p></details>
+        <form method="post" class="filtros-cupons" action="<?= $rota ?>">
+            <input type="hidden" name="csrf" value="<?= $csrf ?>">
+            <input type="hidden" name="id" value="<?= (int)$c['ID'] ?>">
+            <label>Categoria do cupom <?= $esc($c['CODIGO']) ?>
+                <select name="categoria">
+                    <option value="">Automática</option>
+                    <?php foreach (CATEGORIAS_CUPOM as $chave => $nome): ?>
+                        <option value="<?= $chave ?>" <?= $c['CATEGORIA'] === $chave ? 'selected' : '' ?>><?= $nome ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </label>
+            <button name="acao" value="classificar" class="botao-secundario">Salvar categoria</button>
+        </form>
+    <?php endif; ?>
     <p><?= $estado ?> · Até <?= $esc(date('d/m/Y H:i', strtotime($c['FIM']))) ?> (Manaus)</p>
     <p><?= (int)$c['COPIAS'] ?> <?= (int)$c['COPIAS'] === 1 ? 'cópia' : 'cópias' ?> · <?= (int)$c['ACESSOS'] ?> <?= (int)$c['ACESSOS'] === 1 ? 'acesso' : 'acessos' ?> à loja</p>
     <form class="acoes" method="post" action="<?= $rota ?>">

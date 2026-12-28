@@ -189,7 +189,8 @@ function renderizarComparacao(area, produto, id, ofertas) {
         const linha = elemento("li", menor ? "comparacao-loja melhor-oferta" : "comparacao-loja", "");
         linha.append(elemento("strong", "", oferta.loja),
             elemento("strong", "valor-resumo", formatoPreco.format(Number(oferta.preco))),
-            elemento("span", "rotulo", menor ? "Melhor preço" : "Disponível"));
+            elemento("span", "rotulo", menor ? "Menor preço registrado" : "Preço registrado"));
+        if (oferta.loja?.trim().toLowerCase() === "pichau") linha.append(criarDataAtualizacao(oferta));
         adicionarLinkDaLoja(linha, oferta, `Ver oferta na ${oferta.loja}`, "home-botao");
         listaLojas.append(linha);
     }
@@ -230,7 +231,7 @@ function organizarDetalhes(card, produto, id, ofertas) {
 
     card.className = "painel-claro produto-compra";
     card.querySelector(".categoria").textContent = produto.disponivel && produto.preco != null
-        ? "Melhor preço encontrado" : "Preço registrado";
+        ? "Preço nesta loja" : "Preço registrado";
     const acoes = elemento("div", "acoes", "");
     const loja = card.querySelector(".oferta-loja-link");
     if (loja) {

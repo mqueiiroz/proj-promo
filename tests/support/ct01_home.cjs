@@ -25,10 +25,10 @@ elementos.categoria.value = "";
 elementos.busca.value = "";
 elementos.ordem.value = "";
 const contexto = vm.createContext({
-    URL, Intl, AbortSignal, AbortController, setTimeout, clearTimeout,
+    URL, URLSearchParams, Intl, AbortSignal, AbortController, setTimeout, clearTimeout,
     document: { createElement: elemento, getElementById: id => elementos[id] },
     async fetch(url) {
-        assert.equal(url, "/api/produtos.php");
+        assert.equal(url, "/api/produtos.php?page=1");
         return { ok: true, json: async () => dados };
     },
 });
@@ -47,8 +47,8 @@ async function verificar() {
     const preco = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
     assert.equal(card.querySelector(".preco").textContent, preco.format(esperado.preco));
     const loja = card.querySelector(".acoes-oferta").querySelector(".oferta-loja-link");
-    assert.equal(loja.href, esperado.afiliado);
-    assert.match(loja.rel, /sponsored/);
+    assert.equal(loja.href, esperado.afiliado ?? esperado.url);
+    assert.equal(loja.rel.includes("sponsored"), Boolean(esperado.afiliado));
     if (!detalhe) return;
 
     const ids = ["estado-produto", "detalhes", "historico", "estado-historico",

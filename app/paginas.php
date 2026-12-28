@@ -28,6 +28,7 @@ abrirPagina($titulos[$caminho], $caminho, $scripts, $autenticado, $produtoMeta ?
         <p>Copie o código e aplique no carrinho da loja. Horários de Manaus.</p>
     </div>
     <div class="painel-claro filtros-cupons">
+        <label>Categoria<select id="cupom-categoria"><option value="">Todas as categorias</option></select></label>
         <label>Loja<select id="cupom-loja"><option value="">Todas as lojas</option></select></label>
         <label>Validade<select id="cupom-validade"><option value="">Todos os ativos</option>
             <option value="1">Vencem em até 24 horas</option><option value="7">Vencem em até 7 dias</option>
@@ -86,7 +87,7 @@ abrirPagina($titulos[$caminho], $caminho, $scripts, $autenticado, $produtoMeta ?
     <h1>Como funciona</h1>
     <section class="painel-claro">
         <h2>Como as ofertas aparecem</h2>
-        <p>O Radar Hardware consulta o catálogo da KaBuM! disponibilizado pela Awin e reúne as ofertas encontradas. Ao clicar em “Ver na loja”, você pode conferir o preço e o estoque atuais na KaBuM!, onde a compra é feita.</p>
+        <p>O Radar Hardware reúne ofertas de hardware e acompanha o histórico de preços. Ao clicar em “Ver na loja”, você pode conferir o preço e o estoque no site da loja responsável pela venda.</p>
     </section>
     <section class="painel-claro">
         <h2>Como ler o histórico</h2>

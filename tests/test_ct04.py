@@ -100,6 +100,9 @@ def test_ct04_mostra_os_mesmos_itens_no_link_com_precos_e_estoque_atuais(tmp_pat
     app.cookie = ""
     assert app.requisitar(f"{api}?acao=conta&id={id_conta}").status == 401
     assert app.requisitar(f"{api}?acao=publica&token={id_conta}").status == 404
+    compartilhada = app.requisitar(f"/montar-pc/{token}")
+    assert compartilhada.cabecalhos["Referrer-Policy"] == "no-referrer"
+    assert "noindex" in compartilhada.cabecalhos["X-Robots-Tag"]
     app.cookie = cookie
     assert app.requisitar(api, {"acao": "excluir", "id": id_conta, "csrf": sessao["csrf"]}).status == 200
     assert app.requisitar(f"{api}?acao=conta&id={id_conta}").status == 404

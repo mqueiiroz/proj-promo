@@ -199,26 +199,25 @@ async function carregarFavoritos(lista, mostrarImportacao = true) {
                 "Abra os detalhes de uma oferta para salvar o produto.", linkExplorarOfertas());
             return;
         }
+        const produtos = new Map();
         let houveFalha = false;
-        const linhas = await Promise.all(favoritos.map(async ([id, alvo]) => {
-            let produto = null;
-            try {
-                const resposta = await fetch(`/api/produto.php?id=${id}`, {
-                    signal: AbortSignal.timeout(15000),
-                });
-                if (resposta.ok) {
-                    const dados = await resposta.json();
-                    if (typeof dados.produto?.nome !== "string") throw new Error("Oferta inválida.");
-                    produto = { ...dados.produto, id };
-                } else if (resposta.status !== 404) {
-                    throw new Error("Oferta indisponível.");
-                }
-            } catch {
-                houveFalha = true;
+        try {
+            const ids = favoritos.map(([id]) => id).join(",");
+            const resposta = await fetch(`/api/produto.php?ids=${ids}`, {
+                signal: AbortSignal.timeout(15000),
+            });
+            if (!resposta.ok) throw new Error("Ofertas indisponíveis.");
+            const dados = await resposta.json();
+            for (const produto of dados.produtos) {
+                if (typeof produto.nome !== "string") throw new Error("Oferta inválida.");
+                produtos.set(produto.id, produto);
             }
-            return criarLinhaFavorito(id, alvo, produto, conta);
-        }));
-        lista.replaceChildren(...linhas);
+        } catch {
+            houveFalha = true;
+        }
+        lista.replaceChildren(...favoritos.map(([id, alvo]) =>
+            criarLinhaFavorito(id, alvo, produtos.get(id), conta)
+        ));
         if (houveFalha) {
             exibirEstadoComponente(estado, "erro", "Algumas ofertas favoritas não puderam ser atualizadas",
                 conta ? "Seus favoritos continuam salvos na conta." : "Seus favoritos continuam salvos neste navegador.", tentar);

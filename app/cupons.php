@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__.'/cupons-hardware.php';
 
 function agoraCupom(): string
 {
@@ -45,8 +46,8 @@ function listarCupons(PDO $db, bool $painel = false, ?string $produto = null): a
         TO_CHAR(c.VALIDO_DE, 'YYYY-MM-DD HH24:MI:SS') AS INICIO,
         TO_CHAR(c.VALIDO_ATE, 'YYYY-MM-DD HH24:MI:SS') AS FIM,
         TO_CHAR(c.ULTIMA_CONFERENCIA_EM, 'YYYY-MM-DD HH24:MI:SS') AS CONFERENCIA";
+    if ($db->getAttribute(PDO::ATTR_DRIVER_NAME) === 'pgsql') $sql .= ', c.AWIN_ID, c.AWIN_DISPONIVEL';
     if ($painel) {
-        if ($db->getAttribute(PDO::ATTR_DRIVER_NAME) === 'pgsql') $sql .= ', c.AWIN_ID, c.AWIN_DISPONIVEL';
         $sql .= ", (SELECT COUNT(*) FROM CLIQUE_CUPOM k WHERE k.CUPOM_ID=c.ID AND k.TIPO='copiar') AS COPIAS,
                    (SELECT COUNT(*) FROM CLIQUE_CUPOM k WHERE k.CUPOM_ID=c.ID AND k.TIPO='loja') AS ACESSOS";
     }
@@ -58,23 +59,47 @@ function listarCupons(PDO $db, bool $painel = false, ?string $produto = null): a
         $sql .= disponibilidadeCupom($db);
         $params['inicio'] = $params['fim'] = agoraCupom();
         if ($produto !== null) {
-            // A API não identifica os produtos elegíveis para um cupom.
-            if ($db->getAttribute(PDO::ATTR_DRIVER_NAME) === 'pgsql') $sql .= ' AND c.AWIN_ID IS NULL';
-            $sql .= ' AND EXISTS (SELECT 1 FROM PRODUTO p WHERE p.ID=CAST(:produto AS DECIMAL(38,0))
-                AND p.LOJA_ID=c.LOJA_ID AND p.DISPONIVEL=1 AND p.PRECO_ATUAL >= c.PRECO_MINIMO
-                AND (c.CATEGORIA IS NULL OR c.CATEGORIA=p.CATEGORIA))';
-            $params['produto'] = $produto;
+            $busca = $db->prepare('SELECT LOJA_ID, CODIGO_LOJA, NOME, CATEGORIA, PRECO_ATUAL FROM PRODUTO
+                WHERE ID=CAST(:produto AS DECIMAL(38,0)) AND DISPONIVEL=1 AND PRECO_ATUAL > 0');
+            $busca->execute(['produto'=>$produto]);
+            $item = $busca->fetch();
+            if (!$item) return [];
+            $sql .= ' AND c.LOJA_ID=:loja';
+            $params['loja'] = $item['LOJA_ID'];
         }
     }
     $consulta = $db->prepare($sql.' ORDER BY l.NOME, c.VALIDO_ATE, c.ID');
     $consulta->execute($params);
-    return $consulta->fetchAll();
+    $lista = [];
+    foreach ($consulta as $linha) {
+        $cupom = classificarCupom($linha);
+        if (!$painel) {
+            if (!$cupom['CATEGORIAS']) continue;
+            if (isset($item)) {
+                if (!cupomParaProduto($cupom, $item)) continue;
+                $cupom['ESTIMATIVA'] = estimarCupom($cupom, (float)$item['PRECO_ATUAL']);
+            }
+            unset($cupom['AWIN_ID'], $cupom['AWIN_DISPONIVEL']);
+        }
+        $lista[] = $cupom;
+    }
+    return $lista;
 }
 
 function salvarCupom(PDO $db, array $dados, array $lojas, array $categorias): void
 {
     $campo = static fn($nome) => is_string($dados[$nome] ?? null) ? trim($dados[$nome]) : '';
     $id = $campo('id');
+    if ($campo('acao') === 'classificar') {
+        $cat = $campo('categoria');
+        if (!preg_match('/^[1-9]\d{0,17}$/D', $id) || ($cat !== '' && !isset(CATEGORIAS_CUPOM[$cat]))
+            || $db->getAttribute(PDO::ATTR_DRIVER_NAME) !== 'pgsql') {
+            throw new InvalidArgumentException('Classificação inválida.');
+        }
+        $db->prepare('UPDATE CUPOM SET CATEGORIA=:cat WHERE ID=:id AND AWIN_ID IS NOT NULL')
+            ->execute(['cat'=>$cat ?: null, 'id'=>$id]);
+        return;
+    }
     if ($id !== '' && !preg_match('/^[1-9]\d{0,17}$/D', $id)) throw new InvalidArgumentException('Cupom inválido.');
     if ($campo('acao') === 'desativar' && $id !== '') {
         $db->prepare('UPDATE CUPOM SET ATIVO=0 WHERE ID=:id')->execute(['id'=>$id]);

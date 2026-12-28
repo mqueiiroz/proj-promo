@@ -11,99 +11,72 @@ const maisOfertas = document.getElementById("mais-ofertas");
 const estadoOfertas = document.getElementById("estado");
 const destaque = document.getElementById("destaque");
 const radarTotal = document.getElementById("radar-total");
-const tamanhoPagina = 24;
 let requisicaoAtual;
-let categoriaEmCarga;
-let ofertasExploracao = [];
-let resultadoExploracao = [];
-let ofertasExibidas = 0;
+let urlEmCarga;
+let paginaExibida = 0;
 let esperaBusca;
 let lojaAplicada = "";
 let faixaAplicada = "";
 let categoriaAplicada = filtroCategoria.value;
 
-function textoParaBusca(texto) {
-    return texto.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLocaleLowerCase("pt-BR");
-}
-
-function exibirProximoLote(moverFoco = false) {
-    const cards = resultadoExploracao.slice(ofertasExibidas, ofertasExibidas + tamanhoPagina)
-        .map(produto => criarCard(produto));
-    gradeOfertas.append(...cards);
-    ofertasExibidas += cards.length;
-    maisOfertas.hidden = ofertasExibidas >= resultadoExploracao.length;
-    if (moverFoco) cards[0]?.querySelector("h2")?.querySelector(".link-detalhes")?.focus();
-}
-
-function mostrarExploracao() {
-    clearTimeout(esperaBusca);
-    const busca = textoParaBusca(buscaOfertas.value.trim());
-    const teto = faixaAplicada ? Number(faixaAplicada) : Infinity;
-    const lista = ofertasExploracao.filter(produto =>
-        produto.nomeBusca.includes(busca)
-        && (!lojaAplicada || produto.loja === lojaAplicada)
-        && Number(produto.preco) <= teto
-    );
-    if (filtroOrdem.value) {
-        const direcao = filtroOrdem.value === "menor" ? 1 : -1;
-        lista.sort((a, b) => direcao * (Number(a.preco) - Number(b.preco)));
-    }
-    document.getElementById("total-ofertas").textContent = lista.length === 1 ? "1 oferta" : `${lista.length} ofertas`;
+function mostrarPagina(dados, pagina, home) {
+    const total = dados.total ?? dados.produtos.length;
+    const cards = dados.produtos.map(produto => criarCard(produto));
+    document.getElementById("total-ofertas").textContent = total === 1 ? "1 oferta" : `${total} ofertas`;
     const quedas = document.getElementById("total-quedas");
-    if (quedas) {
-        const total = lista.filter(produto => produto.origem_referencia === "historico").length;
-        quedas.textContent = total ? `${total} com queda recente` : "";
+    if (quedas) quedas.textContent = dados.quedas ? `${dados.quedas} com queda recente` : "";
+    if (pagina === 1) {
+        gradeOfertas.replaceChildren(...cards);
+        renderizarDestaque(dados.produtos[0]);
+    } else {
+        gradeOfertas.append(...cards);
+        cards[0]?.querySelector("h2")?.querySelector(".link-detalhes")?.focus();
     }
-    const destaquesDaHome = radarTotal && !busca && !categoriaAplicada && !filtroOrdem.value;
-    resultadoExploracao = destaquesDaHome ? lista.slice(0, 4) : lista;
-    ofertasExibidas = 0;
-    gradeOfertas.replaceChildren();
-    exibirProximoLote();
-    if (lista.length === 0 && ofertasExploracao.length > 0) {
-        gradeOfertas.append(elemento("p", "grade-mensagem", "Nenhuma oferta corresponde aos filtros."));
-    }
-}
-
-function atualizarExploracao(produtos, ultimaVerificacao) {
-    ofertasExploracao = produtos.map(produto => ({ ...produto, nomeBusca: textoParaBusca(produto.nome) }));
-    if (radarTotal) {
-        radarTotal.textContent = `${produtos.length} ofertas monitoradas`;
-        const recentes = produtos.filter(produto => formatoDataAtualizacao.test(produto.visto_em))
-            .sort((a, b) => b.visto_em.localeCompare(a.visto_em));
+    paginaExibida = pagina;
+    maisOfertas.hidden = home || gradeOfertas.children.length >= total || !cards.length;
+    if (home) {
+        radarTotal.textContent = `${total} ofertas monitoradas`;
         document.getElementById("radar-verificacao").textContent =
-            formatarDataRadar(ultimaVerificacao) ?? "Indisponível";
+            formatarDataRadar(dados.ultima_verificacao) ?? "Indisponível";
         document.getElementById("radar-atualizacao").textContent =
-            formatarDataRadar(recentes[0]?.visto_em) ?? "Indisponível";
-        const movimentos = recentes.filter(produto => produto.origem_referencia === "historico" && produto.desconto_pct > 0)
-            .slice(0, 3).map(produto => {
-                const bloco = elemento("article", "resumo", "");
-                bloco.append(elemento("p", "rotulo", `↓ ${produto.desconto_pct}% · Queda detectada`),
-                    elemento("h3", "", produto.nome), criarDataAtualizacao(produto));
-                return bloco;
-            });
+            formatarDataRadar(dados.atualizacao) ?? "Indisponível";
+        const movimentos = (dados.movimentos ?? []).map(produto => {
+            const bloco = elemento("article", "resumo", "");
+            bloco.append(elemento("p", "rotulo", `↓ ${produto.desconto_pct}% · Queda detectada`),
+                elemento("h3", "", produto.nome), elemento("p", "data-atualizacao",
+                    formatarDataRadar(produto.queda_em) ?? "Data da queda indisponível"));
+            return bloco;
+        });
         document.getElementById("movimentacoes-lista").replaceChildren(...movimentos);
         document.getElementById("movimentacoes").hidden = !movimentos.length;
     }
-    if (filtroLoja && produtos.length) {
-        const selecionada = lojaAplicada;
-        const lojas = [...new Set(produtos.map(produto => produto.loja))].sort();
+    if (filtroLoja && dados.lojas) {
+        const selecionada = filtroLoja.value;
+        const lojas = [...dados.lojas];
+        // Um filtro aplicado precisa continuar visível para poder ser removido.
         if (selecionada && !lojas.includes(selecionada)) lojas.push(selecionada);
         filtroLoja.replaceChildren(...["", ...lojas].map(nome => {
             const opcao = elemento("option", "", nome || "Loja");
             opcao.value = nome;
+            if (nome && !dados.lojas.includes(nome)) opcao.textContent = `${nome} (sem ofertas)`;
             return opcao;
         }));
         filtroLoja.value = selecionada;
     }
-    mostrarExploracao();
 }
 
 buscaOfertas.addEventListener("input", () => {
     clearTimeout(esperaBusca);
-    esperaBusca = setTimeout(mostrarExploracao, 180);
+    // O clique de repetição de uma página antiga não pode cancelar a busca nova.
+    urlEmCarga = undefined;
+    requisicaoAtual?.abort();
+    requisicaoAtual = undefined;
+    estadoOfertas.hidden = true;
+    maisOfertas.disabled = true;
+    esperaBusca = setTimeout(() => carregarProdutos(), 180);
 });
-filtroOrdem.addEventListener("change", mostrarExploracao);
-maisOfertas.addEventListener("click", () => exibirProximoLote(true));
+filtroOrdem.addEventListener("change", () => carregarProdutos());
+maisOfertas.addEventListener("click", () => carregarProdutos(paginaExibida + 1));
 
 function renderizarDestaque(produto) {
     if (!destaque) return;
@@ -134,13 +107,28 @@ function renderizarDestaque(produto) {
     destaque.append(conteudo);
 }
 
-async function carregarProdutos(categoria = "") {
-    if (requisicaoAtual && categoriaEmCarga === categoria) return;
+async function carregarProdutos(pagina = 1) {
+    clearTimeout(esperaBusca);
+    const busca = buscaOfertas.value.trim();
+    const home = Boolean(radarTotal && !busca && !categoriaAplicada && !filtroOrdem.value);
+    const params = new URLSearchParams({ page: pagina });
+    if (home) params.set("home", "1");
+    for (const [campo, valor] of Object.entries({
+        categoria: categoriaAplicada, busca, loja: lojaAplicada, faixa: faixaAplicada, ordem: filtroOrdem.value,
+    })) {
+        if (valor) params.set(campo, valor);
+    }
+    const url = `/api/produtos.php?${params}`;
+    if (requisicaoAtual && urlEmCarga === url) return;
     requisicaoAtual?.abort();
     const requisicao = new AbortController();
     requisicaoAtual = requisicao;
-    categoriaEmCarga = categoria;
-    gradeOfertas.replaceChildren();
+    urlEmCarga = url;
+    if (pagina === 1) {
+        gradeOfertas.replaceChildren();
+        maisOfertas.hidden = true;
+    }
+    maisOfertas.disabled = true;
     gradeOfertas.setAttribute("aria-busy", "true");
     exibirEstadoComponente(estadoOfertas, "carregando", "Carregando ofertas…");
     if (destaque?.hasChildNodes?.() === false) {
@@ -149,7 +137,6 @@ async function carregarProdutos(categoria = "") {
         destaque.append(criarSkeletonOferta());
     }
     try {
-        const url = "/api/produtos.php" + (categoria ? `?categoria=${encodeURIComponent(categoria)}` : "");
         const resposta = await fetch(url, {
             headers: { Accept: "application/json" },
             signal: AbortSignal.any([requisicao.signal, AbortSignal.timeout(15000)]),
@@ -158,11 +145,10 @@ async function carregarProdutos(categoria = "") {
         const dados = await resposta.json();
         if (!Array.isArray(dados.produtos)) throw new Error("Resposta inválida");
         if (requisicao.signal.aborted) return;
-        renderizarDestaque(dados.produtos[0]);
-        atualizarExploracao(dados.produtos, dados.ultima_verificacao);
-        if (dados.produtos.length === 0) {
+        mostrarPagina(dados, pagina, home);
+        if (dados.produtos.length === 0 && pagina === 1) {
             exibirEstadoComponente(estadoOfertas, "vazio", "Nenhuma oferta disponível",
-                categoria
+                busca || lojaAplicada || faixaAplicada ? "Nenhuma oferta corresponde aos filtros." : categoriaAplicada
                     ? "Selecione outra categoria para conferir mais ofertas."
                     : "As ofertas aparecerão após a coleta identificar produtos com desconto."
             );
@@ -171,10 +157,12 @@ async function carregarProdutos(categoria = "") {
         }
     } catch {
         if (requisicao.signal.aborted) return;
-        renderizarDestaque();
-        atualizarExploracao([]);
+        if (pagina === 1) mostrarPagina({ produtos: [] }, 1, home);
         const tentar = botaoTentarNovamente(async () => {
-            await carregarProdutos(categoria);
+            if (urlEmCarga !== url) return;
+            await carregarProdutos(pagina);
+            if (urlEmCarga !== url) return;
+            if (pagina > 1 && estadoOfertas.hidden) return;
             const destino = estadoOfertas.hidden ? gradeOfertas.querySelector(".link-detalhes") : estadoOfertas;
             destino?.focus?.();
         });
@@ -183,6 +171,7 @@ async function carregarProdutos(categoria = "") {
     } finally {
         if (requisicaoAtual === requisicao) {
             requisicaoAtual = undefined;
+            maisOfertas.disabled = false;
             gradeOfertas.removeAttribute?.("aria-busy");
             destaque?.removeAttribute?.("aria-busy");
         }
@@ -192,15 +181,9 @@ async function carregarProdutos(categoria = "") {
 function aplicarFiltrosSelecionados() {
     lojaAplicada = filtroLoja?.value ?? "";
     faixaAplicada = filtroFaixa?.value ?? "";
-    if (categoriaAplicada === filtroCategoria.value) {
-        mostrarExploracao();
-        return;
-    }
     categoriaAplicada = filtroCategoria.value;
-    ofertasExploracao = [];
-    mostrarExploracao();
     sincronizarCategorias();
-    return carregarProdutos(categoriaAplicada);
+    return carregarProdutos();
 }
 
 if (aplicarFiltros) {
@@ -231,4 +214,4 @@ function sincronizarCategorias() {
 }
 
 sincronizarCategorias();
-carregarProdutos(filtroCategoria.value);
+carregarProdutos();

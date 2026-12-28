@@ -1,6 +1,47 @@
 <?php
 declare(strict_types=1);
 
+function indicadoresOperacionais(PDO $banco): array
+{
+    if ($banco->getAttribute(PDO::ATTR_DRIVER_NAME) !== 'pgsql') {
+        return [];
+    }
+    // Cada módulo pode ser implantado separadamente. Uma tabela opcional ausente
+    // não deve interromper o histórico de eventos do painel.
+    $tabelas = $banco->query("SELECT to_regclass('metricas_feed_awin') AS FEED,
+        to_regclass('notificacao_enviada') AS FILA, to_regclass('cupom') AS CUPONS")->fetch();
+    $resumo = [];
+    if ($tabelas['FEED']) {
+        $resumo['feeds'] = $banco->query(
+            "SELECT l.NOME, m.TOTAL, m.AUSENTES, m.DESATIVADOS, m.DURACAO_MS,
+                    CASE WHEN m.PARCIAL THEN 1 ELSE 0 END AS PARCIAL,
+                    TO_CHAR(m.ATUALIZADO_EM, 'DD/MM/YYYY HH24:MI:SS') AS DATA_LOTE,
+                    TO_CHAR(m.ULTIMA_COMPLETA_EM, 'DD/MM/YYYY HH24:MI:SS') AS COMPLETA,
+                    TO_CHAR(m.ULTIMA_ANOMALIA_EM, 'DD/MM/YYYY HH24:MI:SS') AS ANOMALIA
+             FROM METRICAS_FEED_AWIN m JOIN LOJA l ON l.ID = m.LOJA_ID ORDER BY l.NOME"
+        )->fetchAll();
+    }
+    if ($tabelas['FILA']) {
+        $resumo['pendentes'] = (int)$banco->query(
+            "SELECT COUNT(*) FROM NOTIFICACAO_ENVIADA WHERE STATUS = 'PENDENTE'"
+        )->fetchColumn();
+    }
+    if ($tabelas['CUPONS'] && $banco->query("SELECT EXISTS (SELECT 1 FROM pg_attribute
+        WHERE attrelid = to_regclass('cupom') AND attname = 'awin_disponivel' AND NOT attisdropped)")->fetchColumn()) {
+        require_once __DIR__ . '/cupons-hardware.php';
+        $resumo['revisar'] = 0;
+        $cupons = $banco->query("SELECT DESCRICAO, CONDICOES FROM CUPOM
+            WHERE AWIN_ID IS NOT NULL AND AWIN_DISPONIVEL = 1 AND ATIVO = 1 AND CATEGORIA IS NULL
+              AND LOCALTIMESTAMP BETWEEN VALIDO_DE AND VALIDO_ATE");
+        foreach ($cupons as $cupom) {
+            if (!categoriasAutomaticas(textoCupom($cupom['DESCRICAO'].' '.$cupom['CONDICOES']))) {
+                $resumo['revisar']++;
+            }
+        }
+    }
+    return $resumo;
+}
+
 function consultarMonitoramento(PDO $banco, int $paginaEventos = 1): array
 {
     $consultaAwin = $banco->prepare(
@@ -56,7 +97,13 @@ function consultarMonitoramento(PDO $banco, int $paginaEventos = 1): array
          FETCH FIRST 20 ROWS ONLY"
     )->fetchAll();
 
+    try {
+        $indicadores = indicadoresOperacionais($banco);
+    } catch (PDOException) {
+        $indicadores = ['indisponivel' => true];
+    }
     return [
+        'indicadores' => $indicadores,
         'lojas' => $lojas, 'eventos' => array_slice($eventos, 0, 20), 'ofertas' => $ofertas,
         'maisEventos' => count($eventos) > 20,
         'ultimaConsultaAwin' => $ultimaConsultaAwin ?: null,

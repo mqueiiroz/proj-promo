@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="pt-BR" data-tema="escuro">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Radar Hardware | Vitrine com oferta em destaque</title>
+<style>
+@font-face {
+    font-family: Inter;
+    src: url("../../web/fonts/InterVariable.woff2") format("woff2");
+    font-weight: 400 700;
+    font-display: swap;
+}
+:root {
+    color-scheme: dark;
+    --fundo: #0b1120;
+    --superficie: #151e2e;
+    --texto: #f8fafc;
+    --texto-suave: #94a3b8;
+    --acento: #22c55e;
+    --acento-hover: #16a34a;
+    --sobre-acento: #07150e;
+    --perigo: #f87171;
+    --borda: #263244;
+    --borda-controle: #64748b;
+    --foco: #22c55e;
+    --texto-auxiliar: .875rem;
+    --texto-corpo: 1rem;
+    --titulo-card: 1.125rem;
+    --titulo-secao: clamp(1.5rem, 3vw, 2rem);
+    --titulo-pagina: clamp(2rem, 5vw, 3rem);
+    --texto-preco: clamp(1.25rem, 2.5vw, 1.75rem);
+}
+[data-tema="claro"] {
+    color-scheme: light;
+    --fundo: #f8fafc;
+    --superficie: #fff;
+    --texto: #0f172a;
+    --texto-suave: #475569;
+    --acento: #15803d;
+    --acento-hover: #166534;
+    --sobre-acento: #fff;
+    --perigo: #b91c1c;
+    --borda: #cbd5e1;
+    --borda-controle: #64748b;
+    --foco: #15803d;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--fundo); color: var(--texto); font: 400 var(--texto-corpo)/1.5 Inter, system-ui, sans-serif; }
+header { border-bottom: 1px solid var(--borda); }
+.largura { width: min(100% - 2rem, 68rem); margin-inline: auto; }
+.barra, nav, .acoes { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; }
+.barra { justify-content: space-between; padding-block: .75rem; }
+.marca { font-weight: 700; color: var(--texto); }
+nav a, .marca { display: inline-flex; align-items: center; min-height: 44px; }
+a { color: var(--acento); }
+[aria-current="page"] { font-weight: 700; }
+main { padding-block: 2rem; }
+h1, h2 { margin: 0 0 .75rem; }
+h1 { font-size: var(--titulo-pagina); line-height: 1.1; }
+h2 { font-size: var(--titulo-secao); line-height: 1.2; }
+.card h2 { font-size: var(--titulo-card); line-height: 1.35; }
+p { margin: 0 0 1rem; }
+.apoio { color: var(--texto-suave); font-size: var(--texto-auxiliar); }
+.preco { color: var(--acento); font-size: var(--texto-preco); font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.grade { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: 1rem; }
+.card { padding: 1rem; border: 1px solid var(--borda); border-radius: 1rem; background: var(--superficie); }
+.chip { display: inline-block; margin-bottom: .75rem; padding: .25rem .5rem; border: 1px solid var(--borda); border-radius: 1rem; font-size: var(--texto-auxiliar); }
+button, input, select { min-height: 44px; font: inherit; color: var(--texto); background: var(--superficie); border: 1px solid var(--borda-controle); border-radius: .5rem; padding: .5rem .75rem; }
+button { cursor: pointer; }
+.primario { background: var(--acento); color: var(--sobre-acento); border-color: transparent; font-weight: 700; }
+.primario:hover { background: var(--acento-hover); }
+:focus-visible { outline: 2px solid var(--foco); outline-offset: 3px; }
+.erro { color: var(--perigo); }
+.campo { display: grid; gap: .25rem; max-width: 26rem; margin-bottom: 1rem; }
+.campo input, .campo select { width: 100%; }
+.visuais { margin: 1.5rem 0; }
+.esqueleto { display: block; height: 1rem; margin-block: .75rem; border-radius: .25rem; background: var(--borda); }
+.esqueleto:last-child { width: 60%; }
+#ofertas > h1 { max-width: 15ch; }
+.grade { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+#lista .card { padding: clamp(1rem, 4vw, 2rem); }
+#lista .card:first-child {
+    border-color: var(--acento);
+    background: linear-gradient(145deg, color-mix(in srgb, var(--acento) 10%, var(--superficie)), var(--superficie) 65%);
+}
+#lista .card:first-child h2 { font-size: var(--titulo-secao); }
+#lista .card:first-child .preco { font-size: var(--titulo-pagina); }
+#lista .card:first-child button { background: var(--acento); color: var(--sobre-acento); font-weight: 700; }
+#lista .card:first-child button:hover { background: var(--acento-hover); }
+@media (max-width: 40rem) { .grade { grid-template-columns: 1fr; } }
+</style>
+<header>
+    <div class="largura barra">
+        <a class="marca" href="#ofertas">Radar Hardware</a>
+        <nav aria-label="Navegação principal">
+            <a href="#ofertas">Ofertas</a>
+            <a href="#favoritos">Favoritos</a>
+            <a href="#conta">Conta</a>
+        </nav>
+        <button id="tema" type="button" aria-pressed="false">Tema claro</button>
+    </div>
+</header>
+<main class="largura">
+    <section id="ofertas" data-tela aria-labelledby="titulo-ofertas">
+        <h1 id="titulo-ofertas" tabindex="-1">Ofertas de hardware</h1>
+        <p class="apoio">Produtos e preços de demonstração.</p>
+        <label class="campo">Estado da listagem
+            <select id="estado">
+                <option value="lista">Com ofertas</option>
+                <option value="carregando">Carregando</option>
+                <option value="vazio">Sem resultados</option>
+                <option value="erro">Erro</option>
+            </select>
+        </label>
+        <div class="visuais">
+            <div id="lista" data-estado class="grade">
+                <article class="card">
+                    <span class="chip">SSD · 15% de desconto</span>
+                    <h2><a href="#produto">SSD NVMe 1 TB</a></h2>
+                    <p class="apoio">KaBuM! · Em estoque</p>
+                    <p class="preco">R$ 339,90</p>
+                    <button type="button" data-favoritar aria-pressed="false">Favoritar SSD</button>
+                </article>
+                <article class="card">
+                    <span class="chip">Memória</span>
+                    <h2>Memória DDR5 32 GB</h2>
+                    <p class="apoio">KaBuM! · Em estoque</p>
+                    <p class="preco">R$ 579,90</p>
+                </article>
+            </div>
+            <div id="carregando" data-estado class="card" role="status" hidden>
+                Carregando ofertas…
+                <span class="esqueleto" aria-hidden="true"></span>
+                <span class="esqueleto" aria-hidden="true"></span>
+            </div>
+            <div id="vazio" data-estado class="card" role="status" hidden>Nenhuma oferta encontrada.</div>
+            <div id="erro" data-estado class="card" hidden>
+                <p class="erro" role="alert">Não foi possível carregar as ofertas.</p>
+                <button id="tentar" type="button">Tentar novamente</button>
+            </div>
+        </div>
+    </section>
+    <section id="produto" data-tela aria-labelledby="titulo-produto" hidden>
+        <a href="#ofertas">Voltar às ofertas</a>
+        <h1 id="titulo-produto" tabindex="-1">SSD NVMe 1 TB</h1>
+        <div class="card">
+            <span class="chip">15% de desconto</span>
+            <p class="apoio">KaBuM! · Em estoque</p>
+            <p><del>R$ 399,90</del></p>
+            <p class="preco">R$ 339,90</p>
+            <div class="acoes">
+                <button class="primario" type="button" data-favoritar aria-pressed="false">Favoritar SSD</button>
+                <a href="#favoritos">Ver favoritos</a>
+            </div>
+        </div>
+    </section>
+    <section id="favoritos" data-tela aria-labelledby="titulo-favoritos" hidden>
+        <h1 id="titulo-favoritos" tabindex="-1">Favoritos</h1>
+        <div class="card" id="sem-favoritos">
+            <p>Você ainda não tem ofertas favoritas.</p>
+            <a href="#ofertas">Explorar ofertas</a>
+        </div>
+        <article class="card" id="favorito" hidden>
+            <h2><a href="#produto">SSD NVMe 1 TB</a></h2>
+            <p class="preco">R$ 339,90</p>
+            <form id="alerta">
+                <label class="campo">Preço-alvo (R$)
+                    <input type="number" min="0.01" step="0.01" inputmode="decimal" required>
+                </label>
+                <div class="acoes">
+                    <button class="primario">Salvar alerta de demonstração</button>
+                    <button type="button" data-favoritar aria-pressed="true">Remover dos favoritos</button>
+                </div>
+                <p id="status-alerta" role="status"></p>
+            </form>
+        </article>
+    </section>
+    <section id="conta" data-tela aria-labelledby="titulo-conta" hidden>
+        <h1 id="titulo-conta" tabindex="-1">Conta</h1>
+        <form id="conta-demo" class="card">
+            <p class="apoio">Simulação de acesso por e-mail. Use um endereço fictício.</p>
+            <label class="campo">E-mail
+                <input type="email" placeholder="voce@example.com" required>
+            </label>
+            <button class="primario">Simular acesso</button>
+            <p id="status-conta" role="status"></p>
+        </form>
+    </section>
+</main>
+<script>
+const tema = document.querySelector('#tema');
+tema.addEventListener('click', () => {
+    const claro = tema.getAttribute('aria-pressed') === 'false';
+    document.documentElement.dataset.tema = claro ? 'claro' : 'escuro';
+    tema.setAttribute('aria-pressed', claro);
+});
+
+const telas = [...document.querySelectorAll('[data-tela]')];
+function abrirTela(moverFoco = false) {
+    const tela = telas.find(item => '#' + item.id === location.hash) ?? telas[0];
+    telas.forEach(item => { item.hidden = item !== tela; });
+    const secao = tela.id === 'produto' ? 'ofertas' : tela.id;
+    for (const link of document.querySelectorAll('nav a')) {
+        if (link.hash === '#' + secao) link.setAttribute('aria-current', 'page');
+        else link.removeAttribute('aria-current');
+    }
+    if (moverFoco) tela.querySelector('h1').focus();
+}
+window.addEventListener('hashchange', () => abrirTela(true));
+abrirTela();
+
+const estado = document.querySelector('#estado');
+function exibirEstado() {
+    document.querySelectorAll('[data-estado]').forEach(item => { item.hidden = item.id !== estado.value; });
+}
+estado.addEventListener('change', exibirEstado);
+document.querySelector('#tentar').addEventListener('click', () => {
+    estado.value = 'lista';
+    exibirEstado();
+    estado.focus();
+});
+exibirEstado();
+
+let favorito = false;
+const botoesFavorito = [...document.querySelectorAll('[data-favoritar]')];
+for (const botao of botoesFavorito) {
+    botao.addEventListener('click', () => {
+        favorito = !favorito;
+        for (const item of botoesFavorito) {
+            item.setAttribute('aria-pressed', favorito);
+            item.textContent = favorito ? 'Remover dos favoritos' : 'Favoritar SSD';
+        }
+        document.querySelector('#favorito').hidden = !favorito;
+        const vazio = document.querySelector('#sem-favoritos');
+        vazio.hidden = favorito;
+        if (!favorito && botao.closest('#favorito')) vazio.querySelector('a').focus();
+    });
+}
+document.querySelector('#alerta').addEventListener('submit', evento => {
+    evento.preventDefault();
+    const valor = evento.currentTarget.querySelector('input').valueAsNumber;
+    const preco = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(valor);
+    document.querySelector('#status-alerta').textContent = 'Alerta de demonstração salvo para ' + preco + '.';
+});
+document.querySelector('#conta-demo').addEventListener('submit', evento => {
+    evento.preventDefault();
+    document.querySelector('#status-conta').textContent = 'Acesso simulado. Nenhum e-mail foi enviado.';
+});
+</script>
+</html>

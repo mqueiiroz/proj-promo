@@ -49,6 +49,10 @@ function formatarDataRadar(valor) {
 
 function criarDataAtualizacao(produto) {
     const data = formatarDataRadar(produto.visto_em);
+    if (produto.loja?.trim().toLowerCase() === "pichau") {
+        const registro = data ? `Último registro em ${data}.` : "Data do último registro indisponível.";
+        return elemento("p", "data-atualizacao", `${registro} Confirme o preço e o estoque na Pichau.`);
+    }
     return elemento("p", "data-atualizacao",
         data ? `Última atualização: ${data}` : "Data de atualização indisponível");
 }
@@ -94,9 +98,22 @@ function linkTerabyteSeguro(valor) {
     }
 }
 
+function linkPichauSeguro(valor) {
+    try {
+        const url = new URL(valor);
+        return url.protocol === "https:" && url.host === "www.pichau.com.br"
+            && !url.username && !url.password && !url.search && !url.hash
+            && /^\/[a-z0-9_-]+\/?$/i.test(url.pathname) ? url.href : null;
+    } catch {
+        return null;
+    }
+}
+
 function adicionarLinkDaLoja(destino, produto, texto, classe = "") {
-    const afiliado = linkAfiliadoSeguro(produto.url_afiliado, produto.url);
-    const url = afiliado || linkSeguro(produto.url) || (produto.loja === "Terabyte" ? linkTerabyteSeguro(produto.url) : null);
+    const pichau = produto.loja?.trim().toLowerCase() === "pichau";
+    const afiliado = pichau ? null : linkAfiliadoSeguro(produto.url_afiliado, produto.url);
+    const url = pichau ? linkPichauSeguro(produto.url)
+        : afiliado || linkSeguro(produto.url) || (produto.loja === "Terabyte" ? linkTerabyteSeguro(produto.url) : null);
     if (!url) return;
 
     const link = elemento("a", classe, texto);
@@ -161,13 +178,16 @@ function criarFotoProduto(produto, carregamento = "lazy") {
     } catch {
         return moldura;
     }
-    if (!["http:", "https:"].includes(url.protocol) || url.port || url.username || url.password
-        || !/^images[0-9]?\.kabum\.com\.br$/.test(url.hostname)) {
+    const pichau = produto.loja?.trim().toLowerCase() === "pichau";
+    const origemValida = pichau
+        ? url.hostname === "media.pichau.com.br" && url.protocol === "https:"
+        : /^images[0-9]?\.kabum\.com\.br$/.test(url.hostname) && ["http:", "https:"].includes(url.protocol);
+    if (!origemValida || url.port || url.username || url.password) {
         return moldura;
     }
     // O feed da Awin usa hosts numerados que também servem pelo CDN HTTPS principal.
     url.protocol = "https:";
-    url.hostname = "images.kabum.com.br";
+    if (!pichau) url.hostname = "images.kabum.com.br";
 
     const foto = elemento("img", "", "");
     foto.alt = carregamento === "eager" ? produto.nome : "";

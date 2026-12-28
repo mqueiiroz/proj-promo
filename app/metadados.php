@@ -10,7 +10,7 @@ function imprimirMetadados(string $titulo, string $pagina, ?array $produto = nul
 {
     $descricao = match ($pagina) {
         '/cupons' => 'Confira cupons de desconto por loja, condições de uso e prazos de validade para compras de hardware.',
-        '/' => 'Encontre ofertas de hardware da KaBuM! e acompanhe o histórico de preços no Radar Hardware.',
+        '/' => 'Compare ofertas de hardware por loja e acompanhe o histórico de preços no Radar Hardware.',
         '/explorar' => 'Busque e filtre ofertas de hardware por categoria, loja e faixa de preço.',
         '/favoritos' => 'Acompanhe seus produtos favoritos e compare os preços com os valores que você definiu.',
         '/sobre' => 'Entenda como o Radar Hardware coleta ofertas, registra preços e usa links de afiliado.',

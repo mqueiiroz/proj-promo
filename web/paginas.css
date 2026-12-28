@@ -349,3 +349,6 @@ main > .painel-claro { margin-bottom: 24px; }
     border: 1px dashed var(--acento); border-radius: var(--raio-controle); font: bold 1.15rem monospace;
 }
 .acoes-cupom > * { flex: 1 1 auto; text-align: center; }
+.categorias-cupom { font-weight: 600; }
+.estimativa-cupom { display: grid; gap: 6px; padding: 14px; background: var(--fundo); border-radius: var(--raio-controle); }
+.estimativa-cupom strong { font-size: 1.1rem; color: var(--acento); }

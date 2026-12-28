@@ -13,7 +13,7 @@ header("Content-Security-Policy: default-src 'none'; script-src 'self'; style-sr
 
 $metodo = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 $permitidos = match ($caminho) {
-    '/painel' => ($_GET['secao'] ?? '') === 'cupons' ? ['GET', 'POST'] : ['GET'],
+    '/painel' => in_array($_GET['secao'] ?? '', ['cupons', 'vinculos'], true) ? ['GET', 'POST'] : ['GET'],
     '/login', '/criar-conta', '/conta' => ['GET', 'POST'],
     '/logout' => ['POST'],
     default => ['GET'],
@@ -121,7 +121,7 @@ try {
     $autenticado = isset($_SESSION['usuario_id']);
     $csrf = tokenPainel();
 } catch (Throwable $erro) {
-    error_log(sprintf('Falha no painel (%s): %s em %s:%d, c?digo %s',
+    error_log(sprintf('Falha no painel (%s): %s em %s:%d, código %s',
         $caminho, get_class($erro), basename($erro->getFile()), $erro->getLine(), $erro->getCode()));
     http_response_code(503);
     echo 'O painel está temporariamente indisponível.';
@@ -132,7 +132,9 @@ $secao = $mostrarPainel ? ($_GET['secao'] ?? '') : '';
 $mostrarProdutos = $secao === 'produtos';
 $mostrarMetricas = $secao === 'metricas';
 $mostrarCupons = $secao === 'cupons';
+$mostrarVinculos = $secao === 'vinculos';
 $tituloPainel = match ($secao) {
+    'vinculos' => 'Vínculos entre ofertas',
     'cupons' => 'Cupons',
     'produtos' => 'Produtos',
     'metricas' => 'Métricas do site',
@@ -150,10 +152,25 @@ if ($mostrarPainel) {
     ]) ?: 1;
     try {
         $banco = conectarBanco();
-        if ($mostrarCupons) {
+        if ($mostrarVinculos) {
+            require_once __DIR__ . '/vinculos.php';
+            try {
+                if ($metodo === 'POST' && $mensagem === '') {
+                    alterarVinculo($banco, $_POST);
+                    header('Location: /painel?secao=vinculos&resultado=' . $_POST['acao'], true, 303);
+                    return;
+                }
+                $vinculos = consultarVinculos($banco, $_GET);
+            } catch (InvalidArgumentException $erro) {
+                http_response_code(422);
+                $mensagem = $erro->getMessage();
+                $vinculos = consultarVinculos($banco, []);
+            }
+        } elseif ($mostrarCupons) {
             require __DIR__ . '/cupons.php';
             $lojas = lojasCupom($banco);
-            $categorias = $banco->query('SELECT DISTINCT CATEGORIA FROM PRODUTO ORDER BY CATEGORIA')->fetchAll(PDO::FETCH_COLUMN);
+            $categorias = array_keys(CATEGORIAS_CUPOM);
+            $categorias = array_diff($categorias, ['GERAL']);
             if ($metodo === 'POST' && $mensagem === '') {
                 try {
                     salvarCupom($banco, $_POST, $lojas, $categorias);
@@ -232,13 +249,15 @@ abrirPagina(match (true) {
         <?php if ($mostrarPainel): ?>
             <div class="painel-grade">
             <nav class="painel-secoes" aria-label="Seções do painel">
-                <a class="acao-secundaria" href="/painel"<?= !$mostrarProdutos && !$mostrarMetricas && !$mostrarCupons ? ' aria-current="page"' : '' ?>>Gestão de ofertas</a>
+                <a class="acao-secundaria" href="/painel"<?= !$mostrarProdutos && !$mostrarMetricas && !$mostrarCupons && !$mostrarVinculos ? ' aria-current="page"' : '' ?>>Gestão de ofertas</a>
+                <a class="acao-secundaria" href="/painel?secao=vinculos"<?= $mostrarVinculos ? ' aria-current="page"' : '' ?>>Vínculos</a>
                 <a class="acao-secundaria" href="/painel?secao=cupons"<?= $mostrarCupons ? ' aria-current="page"' : '' ?>>Cupons</a>
                 <a class="acao-secundaria" href="/painel?secao=produtos"<?= $mostrarProdutos ? ' aria-current="page"' : '' ?>>Produtos</a>
                 <a class="acao-secundaria" href="/painel?secao=metricas"<?= $mostrarMetricas ? ' aria-current="page"' : '' ?>>Métricas</a>
             </nav>
             <div class="painel-conteudo">
             <?php require __DIR__ . match (true) {
+                $mostrarVinculos => '/vinculos-painel.php',
                 $mostrarCupons => '/cupons-painel.php',
                 $mostrarProdutos => '/produtos-painel.php',
                 $mostrarMetricas => '/metricas-painel.php',

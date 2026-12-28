@@ -1,0 +1,80 @@
+name: Radar Hardware
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+
+jobs:
+  site:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: proj_promo
+          POSTGRES_PASSWORD: radar_ci
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 4s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validar interface
+        run: node --test tests/*.test.cjs
+      - name: Verificar fluxos no Chromium
+        run: |
+          npm install --prefix "$RUNNER_TEMP/browser" --ignore-scripts playwright@1.56.1
+          "$RUNNER_TEMP/browser/node_modules/.bin/playwright" install --with-deps chromium
+          NODE_PATH="$RUNNER_TEMP/browser/node_modules" node --test tests/browser/*.test.cjs
+      - name: Construir a imagem do site
+        run: docker build -t radar-ci .
+      - name: Validar sintaxe e dependências PHP no checkout limpo
+        run: |
+          docker run --rm radar-ci sh -ec 'find /var/www -name "*.php" -exec php -l {} + && php -r "require \"/var/www/app/cupons.php\";"'
+          docker run --rm -v "$PWD/tests:/var/www/tests:ro" radar-ci php /var/www/tests/cupons-hardware.php
+      - name: Validar migrações e inicialização repetida
+        env:
+          PGPASSWORD: radar_ci
+        run: |
+          psql -h 127.0.0.1 -U postgres -d proj_promo -v ON_ERROR_STOP=1 -f docs/03_criar_tabelas_postgresql.sql
+          for rodada in 1 2; do
+            docker run --rm --network host -e DB_HOST=127.0.0.1 -e DB_PORT=5432 \
+              -e DB_DRIVER=postgresql -e DB_USER=postgres -e DB_PASSWORD="$PGPASSWORD" \
+              -e DB_NAME=proj_promo radar-ci php /var/www/deploy/migrar-metricas.php
+          done
+
+  integracao:
+    needs: site
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'mqueiiroz/proj-promo'
+    runs-on: ubuntu-24.04
+    permissions: {}
+    steps:
+      - name: Verificar integração privada do commit publicado
+        timeout-minutes: 20
+        env:
+          GH_TOKEN: ${{ secrets.RADAR_INTEGRACAO_TOKEN }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::warning::Integração privada pendente. Configure RADAR_INTEGRACAO_TOKEN ou execute o workflow privado manualmente."
+            echo "Integração privada não iniciada para $GITHUB_SHA." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          repo=mqueiiroz/proj-promo-private
+          chave="site-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$GITHUB_SHA"
+          gh workflow run integracao.yml --repo "$repo" --ref main -f site_sha="$GITHUB_SHA" -f rastreamento="$chave"
+          # Retorne apenas a conclusão. Logs e artefatos do coletor continuam privados.
+          for tentativa in {1..72}; do
+            resultado=$(gh api "repos/$repo/actions/workflows/integracao.yml/runs?event=workflow_dispatch&per_page=50" \
+              --jq ".workflow_runs[] | select(.display_title == \"$chave\") | .conclusion // empty")
+            if [ -n "$resultado" ]; then
+              echo "Integração de $GITHUB_SHA — $resultado" >> "$GITHUB_STEP_SUMMARY"
+              test "$resultado" = success
+              exit 0
+            fi
+            sleep 15
+          done
+          echo "::error::A integração privada não confirmou o resultado a tempo."
+          exit 1

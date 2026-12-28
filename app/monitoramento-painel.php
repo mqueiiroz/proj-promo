@@ -10,6 +10,22 @@
             <p class="mensagem monitoramento aviso-coleta" role="status"><strong>Falha na coleta de <?= escaparMonitoramento($loja['NOME']) ?>.</strong> Os dados anteriores foram preservados nas operações que falharam.</p>
         <?php endif; ?>
     <?php endforeach; ?>
+    <?php if ($indicadores = $monitoramento['indicadores'] ?? []): ?>
+        <section class="monitoramento" aria-labelledby="saude-coleta">
+            <h2 id="saude-coleta">Operação da coleta</h2>
+            <?php if (isset($indicadores['indisponivel'])): ?>
+                <p role="status">Indicadores temporariamente indisponíveis.</p>
+            <?php endif; ?>
+            <?php foreach ($indicadores['feeds'] ?? [] as $feed): ?>
+                <h3><?= escaparMonitoramento($feed['NOME']) ?> · <?= escaparMonitoramento($feed['DATA_LOTE']) ?></h3>
+                <p><strong><?= (int)$feed['PARCIAL'] ? 'Feed parcial · baixas por ausência suspensas' : 'Feed completo' ?></strong></p>
+                <p>Recebidos <?= (int)$feed['TOTAL'] ?> · Ausentes <?= (int)$feed['AUSENTES'] ?> · Desativados <?= (int)$feed['DESATIVADOS'] ?> · Duração <?= (int)$feed['DURACAO_MS'] ?> ms</p>
+                <p>Último lote completo em <?= escaparMonitoramento($feed['COMPLETA'] ?? '—') ?> · Última anomalia em <?= escaparMonitoramento($feed['ANOMALIA'] ?? '—') ?></p>
+            <?php endforeach; ?>
+            <?php if (isset($indicadores['pendentes'])): ?><p>Alertas pendentes <strong><?= $indicadores['pendentes'] ?></strong></p><?php endif; ?>
+            <?php if (isset($indicadores['revisar'])): ?><p>Cupons Awin sem classificação <strong><?= $indicadores['revisar'] ?></strong></p><?php endif; ?>
+        </section>
+    <?php endif; ?>
     <section class="monitoramento" aria-labelledby="ofertas-monitoradas">
         <h2 class="sr-only" id="ofertas-monitoradas">Ofertas monitoradas</h2>
         <?php if ($monitoramento['ofertas'] === []): ?>

@@ -27,10 +27,14 @@ if ($caminho === '/montar-pc' || preg_match('~\A/montar-pc/([0-9a-f]{32})\z~', $
         return true;
     }
     header('Content-Type: text/html; charset=UTF-8');
-    header("Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' https://images.kabum.com.br; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'");
+    header("Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' https://images.kabum.com.br https://media.pichau.com.br; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'");
     require_once __DIR__ . '/autenticacao.php';
     $autenticado = sessaoAtivaNaNavegacao();
     $tokenMontagem = $partesMontagem[1] ?? '';
+    if ($tokenMontagem !== '') {
+        header('Referrer-Policy: no-referrer');
+        header('X-Robots-Tag: noindex, nofollow');
+    }
     require __DIR__ . '/montagem-pagina.php';
     return true;
 }
@@ -123,7 +127,7 @@ if ($home || isset($urlProduto) || in_array($caminho, ['/cupons', '/explorar', '
     if ($cacheSegundos !== null && in_array($_SERVER['REQUEST_METHOD'] ?? 'GET', ['GET', 'HEAD'], true)) {
         header("Cache-Control: public, max-age={$cacheSegundos}, must-revalidate");
     }
-    header("Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' https://images.kabum.com.br; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'");
+    header("Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' https://images.kabum.com.br https://media.pichau.com.br; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'");
     require_once __DIR__ . '/autenticacao.php';
     $autenticado = sessaoAtivaNaNavegacao($banco ?? null);
     require __DIR__ . ($home ? '/inicio.php' : '/paginas.php');

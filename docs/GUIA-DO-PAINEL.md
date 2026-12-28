@@ -31,7 +31,9 @@
 | **Preço alterado** | O preço atual coletado mudou em relação ao preço salvo. | O preço passou de **R$ 1.059,99** para **R$ 999,99** e a queda entrou no histórico. |
 | **Produto esgotado** | O produto passou de disponível para indisponível. | A loja informou falta de estoque ou a coleta confirmou a remoção da página. |
 | **Voltou ao estoque** | Um produto que estava indisponível voltou a ficar disponível. | O coletor encontrou novamente o Ryzen à venda. |
-| **Falha na coleta** | Ocorreu uma falha na leitura ou na gravação dos dados. | Uma página deu erro durante a coleta. Os dados anteriores são preservados nas operações que falharam. |
+| **Falha na coleta** | A coleta falhou ou o feed estava parcial. | Em lotes parciais, preços recebidos são atualizados e baixas por ausência ficam suspensas. |
+
+No PostgreSQL, **Operação da coleta** mostra o último lote processado por loja, sua duração, produtos recebidos, ausentes e desativados. Uma nova consulta ao mesmo arquivo não substitui os números do lote. Confira também o último lote completo, a última anomalia, os alertas pendentes de envio e os cupons ativos da Awin sem classificação. Cada indicador aparece após a instalação do módulo correspondente.
 
 ## Exemplo de uma sequência
 
@@ -40,6 +42,10 @@
 3. **10h30**. O preço cai para **R$ 999,99** e fica abaixo do preço original. **Promoção desde** passa para **10h30**, aparece **Preço alterado** e o novo valor entra no histórico.
 
 ## Cupons
+
+Os cupons da Awin recebem categorias pelo título e pelas condições. Uma oferta sem indicação clara de hardware ou uso geral fica oculta no site e disponível para revisão no painel. Use **Salvar categoria** para corrigir a classificação sem interromper a sincronização. Escolha **Automática** para remover a correção. Confirme o alcance da campanha antes de escolher **Toda a loja**. Use **Desativar** para ocultar um cupom irrelevante.
+
+O filtro inclui cupons de toda a loja junto às categorias específicas. A página de produto mostra sugestões com base na categoria, no preço e nas restrições reconhecidas, como marca e modelo. O valor estimado usa o preço atual de uma unidade, sem frete nem acúmulo de cupons. A loja confirma a elegibilidade no carrinho.
 
 Em **Painel → Cupons**, selecione a loja, informe o código exatamente como foi recebido e escolha desconto percentual ou em reais. Use horários de Manaus. Ao salvar, o painel registra a última conferência. Um cupom com início futuro fica agendado. A validade termina no minuto indicado.
 

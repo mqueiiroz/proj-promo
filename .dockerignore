@@ -9,8 +9,10 @@
 !deploy/index.php
 !deploy/migrar-metricas.php
 !docs/
+!docs/04_atualizar_view_promocoes.sql
 !docs/05_criar_metricas_diarias.sql
 !docs/06_preparar_contas_publicas_postgresql.sql
 !docs/14_cupons_postgresql.sql
 !docs/16_cupons_awin_postgresql.sql
+!docs/17_comparacao_postgresql.sql
 **/.env*

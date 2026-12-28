@@ -61,6 +61,20 @@ O CT-03 usa PHP CGI com `pdo_pgsql` e cria um esquema descartável na base local
 
 O CT-04 usa o mesmo ambiente. Execute `python -m pytest -q tests/test_ct04.py` para conferir as mudanças de preço e estoque no link público e a persistência na conta.
 
+### Verificações antes de publicar
+
+Execute também `php tests/cupons-hardware.php`. O [workflow do site](.github/workflows/ci.yml) testa a interface, constrói a imagem, carrega os módulos PHP de cupons e aplica duas vezes as migrações em um PostgreSQL descartável. O Docker inclui a [visão de promoções](docs/04_atualizar_view_promocoes.sql). Em instalações manuais existentes, aplique essa atualização no Oracle ou PostgreSQL.
+
+O workflow privado de integração testa o site com SQLite e PostgreSQL. Publique primeiro o workflow privado. Para integrar os repositórios, configure o segredo de Actions `RADAR_INTEGRACAO_TOKEN` no site, com permissão de leitura e escrita de Actions limitada ao coletor. Após um push em `main`, a CI do site solicita e aguarda o teste daquele commit. O resumo privado registra os dois commits. Sem esse segredo, a CI pública avisa que a integração está pendente. Nesse caso, execute o workflow privado manualmente com `site_sha` e confira seu resultado antes de publicar.
+
+Consulte os [contratos da API](docs/API.md) e os [testes de navegador](tests/browser/README.md). Para medir uma página de 24 ofertas em banco local descartável, defina `CT01_POSTGRES_PORT` e `CT01_POSTGRES_PASSWORD` como nos testes e execute `python scripts/benchmark_catalogo.py`. A carga sintética chega a um milhão de preços e usa um esquema exclusivo revertido ao final.
+
+### Operação da coleta Awin
+
+Na primeira atualização, o coletor recupera itens antigos quando consegue confirmar a origem Awin. Duas versões completas distintas sem o código desativam o produto. Se mais de 10% da referência desaparecerem, o coletor atualiza os produtos recebidos e suspende as baixas por ausência. O último lote completo permanece como referência. Se a redução for definitiva, confira o escopo com o fornecedor antes de rever a referência. O painel mostra os totais, a duração e as datas do último lote completo e da última anomalia.
+
+O código de saída 2 indica que o feed foi gravado, mas uma etapa posterior falhou. Confira os logs de alertas e cupons. Ao repetir a execução com a mesma versão, o coletor pula a gravação dos produtos e tenta novamente as etapas seguintes. Sem token de cupons, essa etapa fica desativada.
+
 ## 📫 Contribuindo para o Radar Hardware
 
 1. Faça um fork do repositório.

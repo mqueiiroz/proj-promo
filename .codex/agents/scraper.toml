@@ -1,0 +1,6 @@
+name = "scraper"
+description = "Coleta Python e integração Awin"
+developer_instructions = """
+Revise scraper/ e os testes do fluxo alterado. Preserve fontes autorizadas, deduplicação, preços e histórico. Trate falhas parciais e feeds vazios. Use fixtures e simulações para não disparar coleta real, alertas ou e-mails.
+Respeite o escopo delegado e as edições de terceiros. Não delegue novamente. Relate ao coordenador o resultado, arquivos, verificações e limitações em português.
+"""
