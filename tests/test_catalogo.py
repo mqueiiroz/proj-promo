@@ -121,3 +121,38 @@ def test_identidade_estruturada_e_vinculo_direto(aplicacao):
     assert ofertas(8) == ["8", "7"]
     inserir(aplicacao, "UPDATE loja SET ativa=0 WHERE id=3")
     assert ofertas(1) == ["3", "1"]
+
+
+def test_categorias_seo_e_selo_bom_preco(aplicacao):
+    from datetime import datetime, timedelta, timezone
+    agora = datetime.now(timezone(timedelta(hours=-4)))
+    d1 = (agora - timedelta(days=20)).strftime("%Y-%m-%d %H:%M:%S")
+    d2 = (agora - timedelta(days=10)).strftime("%Y-%m-%d %H:%M:%S")
+    d3 = (agora - timedelta(days=1)).strftime("%Y-%m-%d %H:%M:%S")
+    inserir(aplicacao, """INSERT INTO produto (id, loja_id, codigo_loja, nome, categoria, url_original, preco_atual)
+        VALUES (1, 1, '1', 'GPU Teste', 'GPU', 'https://www.kabum.com.br/produto/1', 800)""")
+    inserir(aplicacao, f"""INSERT INTO historico_preco (produto_id, preco, coletado_em)
+        VALUES (1, 1100, '{d1}'), (1, 1100, '{d2}'), (1, 800, '{d3}')""")
+
+    detalhe = aplicacao.requisitar("/api/produto.php?id=1").json()
+    assert detalhe["selo_preco"] == {
+        "nivel": "bom_preco", "rotulo": "Bom preço", "janela_dias": 30,
+        "media": "1000.00", "economia_pct": 20, "amostras": 3,
+    }
+
+    pagina = aplicacao.requisitar("/categoria/placas-de-video")
+    assert pagina.status == 200
+    assert "Placas de vídeo em oferta" in pagina.texto
+    assert '/categoria/placas-de-video"' in pagina.texto
+    assert 'CollectionPage' in pagina.texto and 'BreadcrumbList' in pagina.texto
+    assert 'value="GPU" selected' in pagina.texto
+
+    redirecionamento = aplicacao.requisitar("/categoria/placas-de-video/")
+    assert redirecionamento.status == 301
+    assert redirecionamento.cabecalhos["Location"] == "/categoria/placas-de-video"
+    assert aplicacao.requisitar("/categoria/nao-existe").status == 404
+
+    sitemap = aplicacao.requisitar("/sitemap.xml").texto
+    assert "/categoria/placas-de-video" in sitemap
+    assert "/categoria/ssds" in sitemap
+

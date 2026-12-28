@@ -22,6 +22,15 @@ function node(tag = '') {
                 this.children.push(item);
             }
         },
+        after(...items) {
+            if (!this.parent) return;
+            const indice = this.parent.children.indexOf(this);
+            for (const item of items) {
+                if (item.parent) item.parent.children = item.parent.children.filter(filho => filho !== item);
+                item.parent = this.parent;
+            }
+            this.parent.children.splice(indice + 1, 0, ...items);
+        },
         querySelector(seletor) {
             return this.children.find(item => seletor.startsWith('.')
                 ? item.className?.split(' ').includes(seletor.slice(1)) : item.tag === seletor) ?? null;
@@ -427,7 +436,7 @@ test('o destaque usa a primeira oferta da API com os links reais de detalhes e l
     assert.equal(produtos.children.length, 2);
 });
 
-async function executarDetalhe(historico, falhaChart = false, ofertas = [], falharPrimeiraConsulta = false) {
+async function executarDetalhe(historico, falhaChart = false, ofertas = [], falharPrimeiraConsulta = false, seloPreco = null) {
     const ids = [
         'estado-produto', 'detalhes', 'historico', 'estado-historico',
         'precos-registrados', 'registros', 'grafico', 'grafico-precos', 'preco-alvo',
@@ -470,7 +479,7 @@ async function executarDetalhe(historico, falhaChart = false, ofertas = [], falh
                     nome: 'GPU de teste', loja: 'Kabum', categoria: 'GPU', preco: '200.05',
                     disponivel: true, url: 'https://www.kabum.com.br/produto/42',
                 },
-                historico, ofertas,
+                historico, ofertas, selo_preco: seloPreco,
             }) };
         },
         Chart: falhaChart ? undefined : class {
@@ -490,6 +499,15 @@ test('repete a consulta do produto e devolve o foco ao conteúdo', async () => {
     await estado.querySelector('button').click();
     assert.equal(estado.hidden, true);
     assert.equal(principal.focado, true);
+});
+
+test('exibe selo de bom preço quando a API retorna o indicador', async () => {
+    const selo = { nivel: 'bom_preco', rotulo: 'Bom preço', janela_dias: 30, media: '250.00', economia_pct: 20, amostras: 4 };
+    const { elementos } = await executarDetalhe([], false, [], false, selo);
+    const compra = elementos.detalhes.children[1].children[1];
+    assert.match(compra.querySelector('.selo-bom-preco').textContent, /Bom preço.*20% abaixo da média de 30 dias.*250,00/);
+    const semSelo = await executarDetalhe([], false, [], false, null);
+    assert.equal(semSelo.elementos.detalhes.children[1].children[1].querySelector('.selo-bom-preco'), null);
 });
 
 test('oferece comparação nos detalhes quando há mais de uma loja', async () => {

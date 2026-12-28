@@ -66,6 +66,24 @@ if ($caminho === '/produto.html') {
 } elseif (preg_match('~\A/(?:produto|comparador)/([1-9][0-9]{0,37})(?:/[^/]+)?/?\z~', $caminho ?? '', $partes)) {
     $idProduto = $partes[1];
 }
+$categoriaMeta = null;
+if (preg_match('~\A/categoria/([a-z0-9-]+)(/?)\z~', $caminho ?? '', $partesCategoria)) {
+    require_once __DIR__ . '/limite-publico.php';
+    if (!limitarRequisicoesPublicas('paginas', 60)) {
+        return true;
+    }
+    require_once __DIR__ . '/categorias.php';
+    $categoriaEncontrada = categoriaPorSlug($partesCategoria[1]);
+    if ($categoriaEncontrada !== null) {
+        if ($partesCategoria[2] === '/') {
+            header('Location: /categoria/' . $categoriaEncontrada['slug'], true, 301);
+            return true;
+        }
+        $categoriaMeta = $categoriaEncontrada;
+        $caminho = '/categoria';
+    }
+}
+
 $home = in_array($caminho, ['/', '/index.html'], true);
 if ($home || in_array($caminho, ['/cupons', '/explorar', '/comparador', '/produto.html'], true) || $idProduto !== null) {
     require_once __DIR__ . '/limite-publico.php';
@@ -117,10 +135,10 @@ if (is_string($idProduto) && preg_match('/\A[1-9][0-9]{0,37}\z/', $idProduto)) {
     }
 }
 
-if ($home || isset($urlProduto) || in_array($caminho, ['/cupons', '/explorar', '/comparador', '/favoritos', '/sobre', '/privacidade', '/recuperar-senha'], true)) {
+if ($home || isset($urlProduto) || $categoriaMeta !== null || in_array($caminho, ['/cupons', '/explorar', '/comparador', '/favoritos', '/sobre', '/privacidade', '/recuperar-senha'], true)) {
     header('Content-Type: text/html; charset=UTF-8');
     $cacheSegundos = match ($caminho) {
-        '/', '/index.html', '/explorar', '/comparador', '/produto', '/comparacao' => 300,
+        '/', '/index.html', '/explorar', '/categoria', '/comparador', '/produto', '/comparacao' => 300,
         '/sobre', '/privacidade' => 3600,
         default => null,
     };

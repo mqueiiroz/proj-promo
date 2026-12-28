@@ -2,9 +2,13 @@
 declare(strict_types=1);
 
 require __DIR__ . '/layout.php';
+require_once __DIR__ . '/categorias.php';
+$categoriasSeo = categoriasCatalogo();
+$categoriaAtual = $categoriaMeta ?? null;
 $titulos = [
     '/cupons' => 'Cupons de desconto',
     '/explorar' => 'Explorar ofertas', '/favoritos' => 'Favoritos e alertas',
+    '/categoria' => $categoriaAtual !== null ? 'Ofertas de ' . $categoriaAtual['titulo'] : 'Categorias',
     '/sobre' => 'Como funciona', '/privacidade' => 'Política de privacidade',
     '/recuperar-senha' => 'Recuperar senha',
     '/comparador' => 'Comparador', '/comparacao' => 'Comparador de preços',
@@ -12,14 +16,14 @@ $titulos = [
 ];
 $scripts = match ($caminho) {
     '/cupons' => ['/cupons.js', '/metricas.js'],
-    '/explorar', '/comparador' => ['/app.js', '/favoritos.js', '/explorar.js', '/metricas.js'],
+    '/explorar', '/comparador', '/categoria' => ['/app.js', '/favoritos.js', '/explorar.js', '/metricas.js'],
     '/favoritos' => ['/app.js', '/favoritos.js', '/metricas.js'],
     '/produto' => ['/app.js', '/favoritos.js', '/produto.js', '/cupons.js', '/metricas.js'],
     '/comparacao' => ['/app.js', '/produto.js', '/metricas.js'],
     '/sobre', '/privacidade' => ['/metricas.js'],
     default => [],
 };
-abrirPagina($titulos[$caminho], $caminho, $scripts, $autenticado, $produtoMeta ?? null);
+abrirPagina($titulos[$caminho], $caminho, $scripts, $autenticado, $produtoMeta ?? null, $categoriaAtual);
 ?>
 <?php if ($caminho === '/cupons'): ?>
     <div class="cabecalho-pagina">
@@ -36,14 +40,23 @@ abrirPagina($titulos[$caminho], $caminho, $scripts, $autenticado, $produtoMeta ?
     </div>
     <div id="cupons"><p role="status">Carregando cupons…</p></div>
     <noscript>Ative o JavaScript para consultar os cupons.</noscript>
-<?php elseif (in_array($caminho, ['/explorar', '/comparador'], true)): ?>
-    <?php $comparadorCatalogo = $caminho === '/comparador'; $historicoCatalogo = ($_GET['modo'] ?? '') === 'historico'; ?>
+<?php elseif (in_array($caminho, ['/explorar', '/comparador', '/categoria'], true)): ?>
+    <?php
+    $comparadorCatalogo = $caminho === '/comparador';
+    $historicoCatalogo = ($_GET['modo'] ?? '') === 'historico';
+    $codigoSelecionado = $categoriaAtual['codigo'] ?? '';
+    ?>
     <div class="cabecalho-pagina">
-        <p class="rotulo"><?= $comparadorCatalogo ? 'Comparador' : ($historicoCatalogo ? 'Histórico' : 'Catálogo') ?></p>
-        <h1><?= $comparadorCatalogo ? 'Compare antes de comprar' : ($historicoCatalogo ? 'Histórico de preços' : 'Encontre seu próximo upgrade') ?></h1>
-        <p><?= $comparadorCatalogo || $historicoCatalogo ? 'Selecione um produto para continuar.' : 'Filtre por categoria, loja e preço.' ?></p>
+        <p class="rotulo"><?= $categoriaAtual !== null ? 'Categoria' : ($comparadorCatalogo ? 'Comparador' : ($historicoCatalogo ? 'Histórico' : 'Catálogo')) ?></p>
+        <h1><?= $categoriaAtual !== null ? htmlspecialchars($categoriaAtual['titulo'] . ' em oferta', ENT_QUOTES, 'UTF-8') : ($comparadorCatalogo ? 'Compare antes de comprar' : ($historicoCatalogo ? 'Histórico de preços' : 'Encontre seu próximo upgrade')) ?></h1>
+        <p><?= $categoriaAtual !== null ? htmlspecialchars($categoriaAtual['resumo'], ENT_QUOTES, 'UTF-8') : ($comparadorCatalogo || $historicoCatalogo ? 'Selecione um produto para continuar.' : 'Filtre por categoria, loja e preço.') ?></p>
     </div>
-    <div class="categorias-rapidas" role="group" aria-label="Categorias de hardware"></div>
+    <nav class="categorias-seo" aria-label="Páginas por categoria">
+        <a class="botao-secundario" href="/explorar"<?= $categoriaAtual === null ? ' aria-current="page"' : '' ?>>Todas</a>
+        <?php foreach ($categoriasSeo as $itemCategoria): ?>
+            <a class="botao-secundario" href="/categoria/<?= htmlspecialchars($itemCategoria['slug'], ENT_QUOTES, 'UTF-8') ?>"<?= $codigoSelecionado === $itemCategoria['codigo'] ? ' aria-current="page"' : '' ?>><?= htmlspecialchars($itemCategoria['titulo'], ENT_QUOTES, 'UTF-8') ?></a>
+        <?php endforeach; ?>
+    </nav>
     <div class="catalogo-grade">
     <aside class="explorar-filtros painel-claro">
         <h2>Filtros</h2>
@@ -51,7 +64,7 @@ abrirPagina($titulos[$caminho], $caminho, $scripts, $autenticado, $produtoMeta ?
         <input id="busca" type="search" placeholder="Buscar por produto ou modelo…">
         <div class="explorar-seletores">
             <label for="categoria">Categoria</label>
-            <select id="categoria"><option value="">Categoria</option><option value="CPU">Processadores</option><option value="GPU">Placas de vídeo</option><option value="SSD">SSDs</option><option value="RAM">Memórias RAM</option><option value="FONTE">Fontes de alimentação</option><option value="COOLER">Air coolers</option><option value="WATER_COOLER">Water coolers</option><option value="GABINETE">Gabinetes</option><option value="HD">HDs</option><option value="PLACA_MAE">Placas-mãe</option></select>
+            <select id="categoria"><option value="">Categoria</option><?php foreach ($categoriasSeo as $itemCategoria): ?><option value="<?= htmlspecialchars($itemCategoria['codigo'], ENT_QUOTES, 'UTF-8') ?>"<?= $codigoSelecionado === $itemCategoria['codigo'] ? ' selected' : '' ?>><?= htmlspecialchars($itemCategoria['titulo'], ENT_QUOTES, 'UTF-8') ?></option><?php endforeach; ?></select>
             <label for="filtro-loja">Loja</label>
             <select id="filtro-loja"><option value="">Loja</option></select>
             <label for="faixa">Faixa de preço</label>

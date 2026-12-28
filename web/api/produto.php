@@ -83,6 +83,8 @@ try {
     } while (($linha = $consulta->fetch()) !== false);
 
     $resposta = ['produto' => $produto, 'historico' => $historico];
+    require_once dirname(__DIR__, 2) . '/app/selo-preco.php';
+    $resposta['selo_preco'] = calcularSeloPreco($produto, $historico);
     if (($_GET['comparar'] ?? '') === '1') {
         require_once dirname(__DIR__, 2) . '/app/comparacao-produtos.php';
         $resposta['ofertas'] = compararOfertasProduto($banco, $id, $origemComparacao);

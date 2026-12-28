@@ -16,9 +16,13 @@ if ($caminho === '/robots.txt') {
 
 ini_set('display_errors', '0');
 require __DIR__ . '/banco.php';
+require_once __DIR__ . '/categorias.php';
 require_once __DIR__ . '/produto-url.php';
 
 $rotas = ['/', '/explorar', '/cupons', '/sobre', '/privacidade'];
+foreach (categoriasCatalogo() as $categoria) {
+    $rotas[] = '/categoria/' . $categoria['slug'];
+}
 try {
     $produtos = conectarBanco()->query(
         'SELECT p.ID, p.NOME FROM PRODUTO p JOIN LOJA l ON l.ID = p.LOJA_ID

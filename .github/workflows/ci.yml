@@ -42,6 +42,7 @@ jobs:
           docker run --rm radar-ci sh -ec 'find /var/www -name "*.php" -exec php -l {} + && php -r "require \"/var/www/app/cupons.php\";"'
           docker run --rm -v "$PWD/tests:/var/www/tests:ro" radar-ci php /var/www/tests/cupons-hardware.php
           docker run --rm -v "$PWD/tests:/var/www/tests:ro" radar-ci php /var/www/tests/vinculos-painel.php
+          docker run --rm -v "$PWD/tests:/var/www/tests:ro" radar-ci php /var/www/tests/selo-e-categorias.php
       - name: Validar migrações e inicialização repetida
         env:
           PGPASSWORD: radar_ci

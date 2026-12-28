@@ -42,7 +42,7 @@ Um ID é um inteiro positivo com até 38 dígitos, sem zeros iniciais, limitado 
 | Disponibilidade | `disponivel` booleano e `visto_em` |
 | Destinos | `url`, `url_afiliado`, `imagem_url` |
 
-Valores ausentes podem ser nulos. `desconto_pct` é inteiro quando disponível. Com `comparar=1`, `ofertas` traz uma oferta por loja ativa, em estoque, em ordem crescente de preço. Cada item contém `loja`, `preco`, `url`, `url_afiliado` e `visto_em`.
+Valores ausentes podem ser nulos. `desconto_pct` é inteiro quando disponível. A resposta também inclui `selo_preco` (objeto com `nivel`, `rotulo`, `janela_dias`, `media`, `economia_pct` e `amostras`, ou `null` quando não há pelo menos 3 registros nos últimos 30/90 dias ou quando o preço atual não está ao menos 5% abaixo da média da janela). Com `comparar=1`, `ofertas` traz uma oferta por loja ativa, em estoque, em ordem crescente de preço. Cada item contém `loja`, `preco`, `url`, `url_afiliado` e `visto_em`.
 
 O comparador exige a mesma categoria e lojas diferentes. A correspondência automática usa EAN/GTIN válido ou o par fabricante e MPN. Produtos antigos podem fornecer os códigos por rótulos explícitos no título. Títulos iguais e códigos internos da loja, por si sós, não vinculam ofertas.
 

@@ -10,13 +10,13 @@ function urlAsset(string $caminho): string
     return $hash === false ? $caminho : $caminho . '?v=' . substr($hash, 0, 12);
 }
 
-function abrirPagina(string $titulo, string $pagina, array $scripts = [], bool $autenticado = false, ?array $produtoMeta = null): void
+function abrirPagina(string $titulo, string $pagina, array $scripts = [], bool $autenticado = false, ?array $produtoMeta = null, ?array $categoriaMeta = null): void
 {
     $inicio = $pagina === '/';
     $estilos = $inicio ? ['/style.css', '/home.css'] : ['/style.css', '/home.css', '/paginas.css'];
     $links = ['/' => 'Início', '/explorar' => 'Ofertas', '/cupons' => 'Cupons', '/montar-pc' => 'Montar PC', '/favoritos' => 'Favoritos'];
     $paginaAtiva = match ($pagina) {
-        '/produto', '/comparador', '/comparacao' => '/explorar',
+        '/produto', '/comparador', '/comparacao', '/categoria' => '/explorar',
         default => $pagina,
     };
     ?>
@@ -27,7 +27,7 @@ function abrirPagina(string $titulo, string $pagina, array $scripts = [], bool $
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?= htmlspecialchars($titulo, ENT_QUOTES, 'UTF-8') ?> | Radar Hardware</title>
     <link rel="icon" type="image/svg+xml" sizes="any" href="<?= htmlspecialchars(urlAsset('/radar.svg'), ENT_QUOTES, 'UTF-8') ?>">
-    <?php imprimirMetadados($titulo, $pagina, $produtoMeta); ?>
+    <?php imprimirMetadados($titulo, $pagina, $produtoMeta, $categoriaMeta); ?>
     <?php if ($inicio): ?>
         <link rel="preload" href="/api/produtos.php?page=1&amp;home=1" as="fetch" crossorigin>
     <?php elseif (isset($produtoMeta['id'])): ?>

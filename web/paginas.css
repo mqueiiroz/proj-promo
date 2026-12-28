@@ -352,3 +352,10 @@ main > .painel-claro { margin-bottom: 24px; }
 .categorias-cupom { font-weight: 600; }
 .estimativa-cupom { display: grid; gap: 6px; padding: 14px; background: var(--fundo); border-radius: var(--raio-controle); }
 .estimativa-cupom strong { font-size: 1.1rem; color: var(--acento); }
+.selo-bom-preco {
+    display: inline-block; margin: 4px 0 12px; padding: 6px 10px;
+    border-radius: var(--raio-controle); border: 1px solid var(--acento);
+    color: var(--acento); font-size: var(--texto-auxiliar); font-weight: 700;
+}
+.categorias-seo { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+.home .categorias-seo a[aria-current="page"] { border-color: var(--acento); color: var(--acento); }

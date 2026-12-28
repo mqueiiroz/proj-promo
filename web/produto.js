@@ -207,7 +207,7 @@ function renderizarComparacao(area, produto, id, ofertas) {
     area.append(detalhes);
 }
 
-function organizarDetalhes(card, produto, id, ofertas) {
+function organizarDetalhes(card, produto, id, ofertas, seloPreco = null) {
     const alerta = document.getElementById("preco-alvo");
     const detalhes = document.getElementById("detalhes");
     const titulo = detalhes.querySelector(".produto-titulo");
@@ -232,6 +232,14 @@ function organizarDetalhes(card, produto, id, ofertas) {
     card.className = "painel-claro produto-compra";
     card.querySelector(".categoria").textContent = produto.disponivel && produto.preco != null
         ? "Preço nesta loja" : "Preço registrado";
+    if (seloPreco && seloPreco.nivel === "bom_preco" && Number.isFinite(Number(seloPreco.media))) {
+        const selo = elemento(
+            "p",
+            "selo-bom-preco",
+            `↓ ${seloPreco.rotulo} · ${seloPreco.economia_pct}% abaixo da média de ${seloPreco.janela_dias} dias (${formatoPreco.format(Number(seloPreco.media))})`
+        );
+        card.querySelector(".preco")?.after(selo);
+    }
     const acoes = elemento("div", "acoes", "");
     const loja = card.querySelector(".oferta-loja-link");
     if (loja) {
@@ -330,12 +338,12 @@ async function carregarProduto() {
             return;
         }
         if (!resposta.ok) throw new Error("Falha na API");
-        const { produto, historico, ofertas = [] } = await resposta.json();
+        const { produto, historico, ofertas = [], selo_preco: seloPreco = null } = await resposta.json();
         if (comparacao) {
             renderizarComparacao(comparacao, produto, id, ofertas);
         } else {
             const card = criarCard(produto, "h1");
-            organizarDetalhes(card, produto, id, ofertas);
+            organizarDetalhes(card, produto, id, ofertas, seloPreco);
             iniciarHistorico(historico);
             if (window.location.hash === "#historico") document.getElementById("historico").scrollIntoView();
         }
