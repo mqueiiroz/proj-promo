@@ -499,7 +499,11 @@ def test_ct01_ciclo_da_promocao(aplicacao, monkeypatch):
     urls = [no.text for no in raiz.iter(f"{namespace}loc")]
     assert dados_produto["url"] in urls
     assert {urlsplit(url).path for url in urls} == {
-        "/", "/explorar", "/cupons", "/sobre", "/privacidade", url_detalhes, concorrente["url_detalhes"]
+        "/", "/explorar", "/cupons", "/sobre", "/privacidade",
+        "/categoria/placas-de-video", "/categoria/processadores", "/categoria/ssds",
+        "/categoria/memorias-ram", "/categoria/fontes", "/categoria/placas-mae",
+        "/categoria/gabinetes", "/categoria/air-coolers", "/categoria/water-coolers",
+        "/categoria/hds", url_detalhes, concorrente["url_detalhes"],
     }
     robots = app.requisitar("/robots.txt")
     assert robots.status == 200
