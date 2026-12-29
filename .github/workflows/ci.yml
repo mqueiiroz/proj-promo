@@ -53,6 +53,12 @@ jobs:
               -e DB_DRIVER=postgresql -e DB_USER=postgres -e DB_PASSWORD="$PGPASSWORD" \
               -e DB_NAME=proj_promo radar-ci php /var/www/deploy/migrar-metricas.php
           done
+          docker run -d --name radar-ci-http --network host -e DB_HOST=127.0.0.1 -e DB_PORT=5432 \
+            -e DB_DRIVER=postgresql -e DB_USER=postgres -e DB_PASSWORD="$PGPASSWORD" \
+            -e DB_NAME=proj_promo radar-ci
+          trap 'docker rm -f radar-ci-http >/dev/null 2>&1 || true' EXIT
+          curl --retry 10 --retry-delay 1 --retry-connrefused --fail --silent --show-error \
+            'http://127.0.0.1:10000/api/produtos.php?page=1' | jq -e '.produtos == [] and .total == 0'
 
   integracao:
     needs: site

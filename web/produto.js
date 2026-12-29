@@ -168,12 +168,12 @@ function preencherResumo(bloco, rotulo, valor) {
 function renderizarComparacao(area, produto, id, ofertas) {
     const cabecalho = elemento("section", "painel-claro", "");
     cabecalho.append(elemento("h2", "", produto.nome),
-        elemento("p", "", ofertas.length === 1 ? "1 oferta disponível" : `${ofertas.length} ofertas disponíveis`));
+        elemento("p", "", ofertas.length === 1 ? "1 oferta registrada" : `${ofertas.length} ofertas registradas`));
     const diferenca = ofertas.length > 1
         ? Number(ofertas.at(-1).preco) - Number(ofertas[0].preco) : null;
     const resumos = elemento("div", "resumos resumos-comparacao", "");
     for (const [rotulo, valor] of [
-        ["Melhor oportunidade", ofertas[0]?.loja ?? "Sem oferta disponível"],
+        ["Menor preço registrado", ofertas[0]?.loja ?? "Sem oferta registrada"],
         ["Diferença entre lojas", diferenca === null ? "Aguardando outra loja" : formatoPreco.format(diferenca)],
         ["Lojas com ofertas", String(ofertas.length)],
     ]) {

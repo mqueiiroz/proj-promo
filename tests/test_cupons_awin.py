@@ -42,8 +42,9 @@ def test_formatos_resposta():
 
 
 @pytest.mark.filterwarnings("error:The default datetime adapter is deprecated:DeprecationWarning")
-def test_sincronizacao(monkeypatch):
+def test_sincronizacao(monkeypatch, request):
     engine = create_engine('sqlite://')
+    request.addfinalizer(engine.dispose)
     with engine.begin() as db:
         db.exec_driver_sql('CREATE TABLE loja(id INTEGER PRIMARY KEY, nome TEXT, ativa INTEGER)')
         db.exec_driver_sql("INSERT INTO loja VALUES (1,'Kabum',1)")

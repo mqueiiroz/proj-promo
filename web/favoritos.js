@@ -251,7 +251,7 @@ function criarFormularioAlertaLocal(id, produto, alvo) {
     const mostrarAlvo = valor => {
         estado.textContent = valor === null ? "" : `Preço-alvo salvo: ${formatoPreco.format(valor)}`;
         if (valor !== null && produto?.disponivel && produto.preco != null && Number(produto.preco) <= valor) {
-            estado.textContent += " · Preço atingido";
+            estado.textContent += " · Alvo atingido no último registro";
         }
     };
     mostrarAlvo(alvo);

@@ -216,7 +216,7 @@ test('favoritos consulta um lote e preserva a ordem, inclusive com produto ausen
     contexto.fetch = async url => {
         chamadas.push(url);
         const dados = url === '/api/favoritos' ? { autenticado: false } : {
-            produtos: [{ id: '3', nome: 'SSD' }, { id: '1', nome: 'CPU' }],
+            produtos: [{ id: '3', nome: 'SSD', loja: 'Pichau', visto_em: '2026-12-24 09:30:00' }, { id: '1', nome: 'CPU' }],
         };
         return { ok: true, json: async () => dados };
     };
@@ -227,6 +227,8 @@ test('favoritos consulta um lote e preserva a ordem, inclusive com produto ausen
     assert.equal(lista.children[0].children[0].querySelector('h2').children[0].textContent, 'CPU');
     assert.match(lista.children[1].children[0].textContent, /Produto 2 temporariamente indisponível/);
     assert.equal(lista.children[2].children[0].querySelector('h2').children[0].textContent, 'SSD');
+    assert.match(lista.children[2].children[0].querySelector('.data-atualizacao').textContent,
+        /24\/12\/2026 às 09h30.*Confirme o preço e o estoque na Pichau/);
 });
 
 test('o card alterna favoritos no mesmo armazenamento da página de detalhes', async () => {
